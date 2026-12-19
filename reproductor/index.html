@@ -71,7 +71,9 @@ body.has-mini main{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .wrap{padding:6px 14px 30px;max-width:1280px;margin:0 auto}
 .genre{margin-top:14px}
 .genre>h2{font-size:17px;margin:8px 0;display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none;min-height:44px}
-.genre>h2 small{color:var(--mute);font-weight:400;font-size:13px}
+.genre>h2 small{color:var(--mute);font-weight:400;font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.genre>h2 .gname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.genre>h2 .gplay{margin-left:auto;flex:0 0 auto;white-space:nowrap;font-size:13px;padding:6px 10px;min-height:34px}
 .album{background:linear-gradient(#FFF3A0,#FFE44A);border:1px solid #E8C200;border-radius:14px;margin:8px 0;overflow:hidden;box-shadow:0 1px 0 #fff8 inset,0 2px 6px rgba(0,0,0,.06)}
 .ahead{display:flex;gap:12px;align-items:center;padding:8px 10px;cursor:pointer}
 .cov{width:60px;height:60px;border-radius:8px;object-fit:cover;background:#F2E058;flex:none;display:flex;align-items:center;justify-content:center;font-size:26px;color:#C4A820}
@@ -873,7 +875,7 @@ function render(){
    <div class="aact"><button type="button" class="sm" data-act="playalb">▶ Escuchar</button><button type="button" class="sm" data-act="addalb" title="Añadir el álbum a una playlist">＋ Playlist</button><button type="button" class="ic sm" data-act="tog">${open?"▲":"▼"}</button></div></div>
    ${open?`<div class="tracks">${list.slice(0,lim).map(trackRow).join("")}${list.length>lim?`<div class="more"><button type="button" class="sm" data-more="${ai}">Mostrar ${list.length-lim} más</button></div>`:""}</div>`:""}</div>`)}
   if(!parts.length)continue;const gc=st.gclosed[g];
-  h+=`<section class="genre"><h2 data-gh="${esc(g)}">${gc?"▶":"▼"} ${esc(g)} <small>${parts.length} álbum${parts.length>1?"es":""} · ${n} tema${n!==1?"s":""}</small></h2>${gc?"":parts.join("")}</section>`;
+  h+=`<section class="genre"><h2 data-gh="${esc(g)}">${gc?"▶":"▼"} <span class="gname">${esc(g)}</span> <small>${parts.length} álbum${parts.length>1?"es":""} · ${n} tema${n!==1?"s":""}</small><button type="button" class="sm gplay" data-gplay="${esc(g)}" title="Escuchar todo el género seguido">▶ Todo</button></h2>${gc?"":parts.join("")}</section>`;
  }
  if(w.length&&!total)h+=`<p class="empty">Nada coincide con “${esc(st.q)}”.</p>`;
  $("#view").innerHTML=h;
@@ -893,16 +895,18 @@ function renderStart(){
  const p=$("#hPick");if(p)p.onclick=pickFolder;
  updateStorageUI();
 }
+function genreTracks(g){const w=norm(st.q.trim()).split(/\s+/).filter(Boolean);const out=[];for(let ai=0;ai<A.length;ai++){if(A[ai].g!==g)continue;for(const i of byAlbum[ai])if(w.every(x=>SEARCH[i].includes(x)))out.push(i)}return out}
 function visibleTracks(){const w=norm(st.q.trim()).split(/\s+/).filter(Boolean);return T.map((t,i)=>i).filter(i=>(st.genre==="Todos"||A[T[i].a].g===st.genre)&&w.every(x=>SEARCH[i].includes(x)))}
 $("#view").addEventListener("click",e=>{
  if(st.tab==="art"){handleArtClick(e);return}
  if(st.tab!=="lib"||!T.length)return;
  const more=e.target.closest("[data-more]");if(more){showMore[more.dataset.more]=1;render();return}
+ const gp=e.target.closest("[data-gplay]");if(gp){const l=genreTracks(gp.dataset.gplay);if(l.length)playList(l,0);return}
  const gh=e.target.closest("[data-gh]");if(gh){st.gclosed[gh.dataset.gh]=!st.gclosed[gh.dataset.gh];render();return}
  const act=e.target.closest("[data-act]");const row=e.target.closest(".tr");const head=e.target.closest(".ahead");
  if(row){const i=+row.dataset.i;if(act&&act.dataset.act==="add"){pickPlaylist([T[i].path]);return}
   if(act&&act.dataset.act==="del"){deleteTrack(i);return}
-  const ctx=st.q.trim()?visibleTracks():byAlbum[T[i].a];playList(ctx,ctx.indexOf(i));return}
+  const ctx=genreTracks(A[T[i].a].g);playList(ctx,ctx.indexOf(i));return}
  if(head){const ai=+head.dataset.a;const a=act&&act.dataset.act;
   if(a==="playalb"){playList(byAlbum[ai],0);return}
   if(a==="addalb"){pickPlaylist(byAlbum[ai].map(i=>T[i].path));return}
