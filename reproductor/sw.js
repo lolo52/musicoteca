@@ -1,5 +1,5 @@
 /* Reproductor DJ — app shell cache (rutas relativas a /musicoteca/reproductor/) */
-const CACHE = "reproductor-dj-v7";
+const CACHE = "reproductor-dj-v8";
 const ASSETS = [
   "./",
   "./index.html",

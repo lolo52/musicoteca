@@ -84,6 +84,17 @@ body.has-mini main{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .tracks{border-top:1px solid #E8C200}
 .tr{display:grid;grid-template-columns:34px 1fr auto auto;gap:8px;align-items:center;padding:6px 10px;border-bottom:1px solid #F0D020;min-height:52px;cursor:pointer}
 .tr:last-child{border-bottom:0}
+button.fav{color:#9a8410;font-size:19px;line-height:1}
+button.fav.on{color:#E0103A;background:linear-gradient(#FFF2F4,#FFD3DB);border-color:#E0103A;text-shadow:0 1px 0 #fff}
+.tabs .cnt{display:inline-block;margin-left:4px;padding:0 6px;border-radius:9px;background:#E0103A;color:#fff;font-size:11px;line-height:17px;vertical-align:1px}
+.tabs .cnt:empty{display:none}
+.fav-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 12px}
+.fav-head h2{margin:0;flex:1 1 auto}
+.fav-head .pri{min-height:48px;font-size:16px}
+.fav-list{border:1px solid #E8C200;border-radius:14px;overflow:hidden;background:#FFFBE0}
+#miniFav{width:44px;height:44px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;font-size:22px;color:#9a8410;background:linear-gradient(#FFFBE6,#F0D020);border:1px solid #E8C200}
+#miniFav.on{color:#E0103A;background:linear-gradient(#FFF2F4,#FFD3DB);border-color:#E0103A}
+#npFav{flex:none;width:48px;height:48px;min-width:48px;border-radius:50%;font-size:24px;padding:0;display:flex;align-items:center;justify-content:center}
 .tr.playing,.ptr.playing{background:#FFD000}
 .n{color:var(--mute);text-align:right;font-size:13px}
 .tt{min-width:0}
@@ -247,7 +258,9 @@ button.key svg{width:26px;height:26px;fill:var(--ink)}
   header{padding:8px 10px;gap:8px}
   header h1{font-size:16px;margin:0;flex:1 1 auto}
   .tabs{flex:1 1 100%;order:3}
-  .tabs button{flex:1;min-height:44px;padding:0 8px;font-size:14px}
+  .tabs{gap:4px}
+  .tabs button{flex:1 1 0;min-width:0;min-height:44px;padding:0 4px;font-size:13px;white-space:nowrap}
+  .tabs .cnt{margin-left:2px;padding:0 4px}
   .art-head h2{font-size:20px}
   .art-head button{min-height:44px;flex:1 1 auto}
   #artBack{flex:0 0 auto}
@@ -262,7 +275,9 @@ button.key svg{width:26px;height:26px;fill:var(--ink)}
   .tr .meta{display:none}
   .ptr{grid-template-columns:28px 28px 1fr auto;min-height:56px}
   .ptr .meta{display:none}
-  .btns button{min-width:44px;min-height:44px}
+  .btns{gap:2px}
+  .btns button{min-width:40px;min-height:44px}
+  .tr .tt,.ptr .tt{min-width:0}
   .now-text b,#npT,.now-text .marq-dup{font-size:20px}
   button.key{min-height:60px;height:60px}
 }
@@ -283,7 +298,7 @@ button.key svg{width:26px;height:26px;fill:var(--ink)}
  <div>
   <header>
    <h1>🎧 Reproductor</h1>
-   <div class="tabs"><button type="button" id="tabLib" class="on">Biblioteca</button><button type="button" id="tabArt">Artistas</button><button type="button" id="tabPl">Playlists</button></div>
+   <div class="tabs"><button type="button" id="tabLib" class="on">Biblioteca</button><button type="button" id="tabArt">Artistas</button><button type="button" id="tabPl">Playlists</button><button type="button" id="tabFav">♥ Favs<span class="cnt" id="favN"></span></button></div>
    <input id="q" type="search" placeholder="Buscar tema, artista, álbum o género…" autocomplete="off" enterkeyhint="search">
    <button type="button" id="addFiles" class="sm pri" title="Añadir canciones">＋ Canciones</button>
    <button type="button" id="pick" class="sm hide" title="Elegir la carpeta de música">📁 Carpeta</button>
@@ -298,6 +313,7 @@ button.key svg{width:26px;height:26px;fill:var(--ink)}
  <button type="button" id="mini" class="hide" title="Abrir reproductor">
   <div id="miniCov"><svg class="note-ph" viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="22" cy="50" rx="12" ry="9" transform="rotate(-25 22 50)" fill="currentColor"/><rect x="31.2" y="10" width="3.6" height="38" fill="currentColor"/><path d="M34.8 10c9 1.5 17 6 16.5 16-7-4.5-12-7-16.5-8.5V10z" fill="currentColor"/></svg></div>
   <div class="mini-t"><b id="miniT">Elige un tema</b><span id="miniA"></span></div>
+  <span id="miniFav" data-mini-fav role="button" aria-label="Favorito" title="Favorito">♡</span>
   <span id="miniPlay" data-mini-play>
    <svg class="ic-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5-11-6.5z"/></svg>
    <svg class="ic-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7V5zm6 0h4v14h-4V5z"/></svg>
@@ -352,6 +368,7 @@ button.key svg{width:26px;height:26px;fill:var(--ink)}
     <div class="marq"><div class="marq-track"><b id="npT">Elige un tema</b></div></div>
     <span id="npA">Funciona sin internet, con tu música en este dispositivo</span>
    </div>
+   <button type="button" id="npFav" class="fav" title="Favorito" aria-label="Favorito">♡</button>
   </div>
 
   <div class="seek-block">
@@ -556,6 +573,14 @@ const canDirPicker=!isIOS&&typeof window.showDirectoryPicker==="function";
 const canWebkitDir=!isIOS&&"webkitdirectory"in document.createElement("input");
 
 let T=[],A=[],byAlbum=[],SEARCH=[],PATH=new Map(),rootName="",GENRES=[];
+let FAVS=(()=>{try{const v=JSON.parse(localStorage.getItem("reproductor.favs")||"[]");return Array.isArray(v)?v.filter(x=>typeof x==="string"):[]}catch(e){return[]}})();
+function saveFavs(){try{localStorage.setItem("reproductor.favs",JSON.stringify(FAVS))}catch(e){}}
+function isFav(i){return i!=null&&i>=0&&T[i]&&FAVS.includes(T[i].path)}
+function favBtn(i){const on=isFav(i);return '<button type="button" class="ic sm fav'+(on?' on':'')+'" data-fav="'+i+'" title="'+(on?'Quitar de favoritos':'Añadir a favoritos')+'" aria-pressed="'+on+'">'+(on?'♥':'♡')+'</button>'}
+function favIdx(){const o=[];for(const p of FAVS){const i=PATH.get(p);if(i!=null)o.push(i)}return o}
+function paintFavUI(){const n=$("#favN");if(n)n.textContent=FAVS.length?String(FAVS.length):"";const on=isFav(cur);for(const id of["#npFav","#miniFav"]){const b=$(id);if(!b)continue;b.classList.toggle("on",on);b.textContent=on?"♥":"♡";b.title=on?"Quitar de favoritos":"Añadir a favoritos"}
+ document.querySelectorAll("[data-fav]").forEach(b=>{const on2=isFav(+b.dataset.fav);b.classList.toggle("on",on2);b.textContent=on2?"♥":"♡";b.setAttribute("aria-pressed",on2)})}
+function toggleFav(i){if(i==null||i<0||!T[i])return;const p=T[i].path;const k=FAVS.indexOf(p);if(k>=0){FAVS.splice(k,1);toast("Quitado de favoritos")}else{FAVS.push(p);toast("♥ Añadido a favoritos")}saveFavs();if(st.tab==="fav"){const m=$("#main"),y=m.scrollTop;renderFav();m.scrollTop=y}paintFavUI()}
 let st={tab:"lib",genre:"Todos",q:"",open:{},gclosed:{},pl:null,artist:null,artOpen:{}};
 let dirHandle=null;
 let liveUrls=[]; // object URLs to revoke on rebuild
@@ -823,7 +848,7 @@ async function rebuildFromDB(){
   }
  }else{cur=-1}
 
- buildArtists();renderChips();render();
+ buildArtists();renderChips();render();paintFavUI();
  await updateStorageUI();
  probeDurations();
 }
@@ -856,11 +881,12 @@ function trackRow(i){const t=T[i];
  return `<div class="tr ${cur===i?"playing":""}" data-i="${i}"><div class="n">${t.track||byAlbum[t.a].indexOf(i)+1}</div>
  <div class="tt"><b>${esc(t.title)}</b><span>${esc(sub)}</span></div>
  <div class="meta">${t.bpm?`<span class="bpm">${t.bpm} BPM</span>`:""}${t.key?`<span class="fmt">${esc(t.key)}</span>`:""}<span class="fmt">${t.ext}</span>${fmt(t.dur)}</div>
- <div class="btns"><button type="button" class="ic sm" data-act="play" title="Escuchar">▶</button><button type="button" class="ic sm" data-act="add" title="Añadir a playlist">＋</button><button type="button" class="ic sm" data-act="del" title="Quitar de la biblioteca">🗑</button></div></div>`}
+ <div class="btns">${favBtn(i)}<button type="button" class="ic sm" data-act="play" title="Escuchar">▶</button><button type="button" class="ic sm" data-act="add" title="Añadir a playlist">＋</button><button type="button" class="ic sm" data-act="del" title="Quitar de la biblioteca">🗑</button></div></div>`}
 const LIMIT=200;let showMore={};
 function isOpen(ai){if(!st.q.trim())return !!st.open[ai];return st.open[ai]!==false}
 function render(){
  if(st.tab==="pl")return renderPl();
+ if(st.tab==="fav")return renderFav();
  if(st.tab==="art")return renderArt();
  if(!T.length)return renderStart();
  const w=norm(st.q.trim()).split(/\s+/).filter(Boolean);const match=i=>w.every(x=>SEARCH[i].includes(x));
@@ -897,6 +923,25 @@ function renderStart(){
 }
 function genreTracks(g){const w=norm(st.q.trim()).split(/\s+/).filter(Boolean);const out=[];for(let ai=0;ai<A.length;ai++){if(A[ai].g!==g)continue;for(const i of byAlbum[ai])if(w.every(x=>SEARCH[i].includes(x)))out.push(i)}return out}
 function visibleTracks(){const w=norm(st.q.trim()).split(/\s+/).filter(Boolean);return T.map((t,i)=>i).filter(i=>(st.genre==="Todos"||A[T[i].a].g===st.genre)&&w.every(x=>SEARCH[i].includes(x)))}
+$("#view").addEventListener("click",e=>{const f=e.target.closest("[data-fav]");if(f){e.stopImmediatePropagation();toggleFav(+f.dataset.fav)}},true);
+function favVisible(){const w=norm(st.q.trim()).split(/\s+/).filter(Boolean);return favIdx().filter(i=>w.every(x=>SEARCH[i].includes(x)))}
+function renderFav(){
+ const all=favIdx(),list=favVisible();const tot=list.reduce((s,i)=>s+(T[i].dur||0),0);
+ let h='<div class="fav-head"><h2>♥ Favoritos</h2>'+(list.length?'<button type="button" class="pri" data-fa="play">▶ Escuchar todo</button>':'')+'</div>';
+ if(!all.length)h+='<p class="empty">Toca ♥ en cualquier canción para guardarla aquí.</p>';
+ else if(!list.length)h+='<p class="empty">Ningún favorito coincide con “'+esc(st.q)+'”.</p>';
+ else h+='<p class="note">'+list.length+' tema'+(list.length!==1?'s':'')+(tot?' · '+fmt(tot):'')+'</p><div class="fav-list">'+list.map(i=>{const t=T[i];const sub=[t.artist,t.album,fmt(t.dur)].filter(Boolean).join(" · ");
+  return '<div class="tr '+(cur===i?'playing':'')+'" data-i="'+i+'"><div class="n">♥</div><div class="tt"><b>'+esc(t.title)+'</b><span>'+esc(sub)+'</span></div><div class="meta">'+(t.bpm?'<span class="bpm">'+t.bpm+' BPM</span>':'')+fmt(t.dur)+'</div><div class="btns">'+favBtn(i)+'<button type="button" class="ic sm" data-act="play" title="Escuchar">▶</button><button type="button" class="ic sm" data-act="add" title="Añadir a playlist">＋</button></div></div>'}).join("")+'</div>';
+ $("#view").innerHTML=h;
+}
+$("#view").addEventListener("click",e=>{
+ if(st.tab!=="fav")return;
+ const list=favVisible();
+ if(e.target.closest("[data-fa]")){if(list.length)playList(list,0);return}
+ const row=e.target.closest(".tr");if(!row)return;const i=+row.dataset.i;const act=e.target.closest("[data-act]");
+ if(act&&act.dataset.act==="add"){pickPlaylist([T[i].path]);return}
+ playList(list,Math.max(0,list.indexOf(i)));
+});
 $("#view").addEventListener("click",e=>{
  if(st.tab==="art"){handleArtClick(e);return}
  if(st.tab!=="lib"||!T.length)return;
@@ -923,6 +968,7 @@ async function deleteTrack(i){
    if(cur===i){au.pause();if(curUrl){try{URL.revokeObjectURL(curUrl)}catch(e){}curUrl=null}cur=-1;paintTrack(null);closeDeck()}
    await idbDel("tracks",t.id);
    for(const p of pls)p.tracks=p.tracks.filter(x=>x!==t.path);
+   {const k=FAVS.indexOf(t.path);if(k>=0){FAVS.splice(k,1);saveFavs()}}
    await savePlaylists();
    toast("Tema quitado de la biblioteca");
    await rebuildFromDB();
@@ -949,7 +995,7 @@ function start(){
  curUrl=URL.createObjectURL(t.file);au.src=curUrl;
  const playP=au.play();
  if(playP)playP.catch(err=>{if(err.name!=="AbortError")toast("No se puede reproducir este archivo ("+t.ext+")")});
- paintTrack(t);openDeck();
+ paintTrack(t);openDeck();paintFavUI();
  if("mediaSession"in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist:t.artist||"Reproductor DJ",album:t.album||"",artwork:A[t.a]&&A[t.a].cover?[{src:A[t.a].cover,sizes:"512x512",type:"image/png"}]:[{src:"./icon-192.png",sizes:"192x192",type:"image/png"}]})}catch(e){}}
  document.querySelectorAll(".playing").forEach(r=>r.classList.remove("playing"));
  document.querySelectorAll(`.tr[data-i="${i}"],.ptr[data-i="${i}"]`).forEach(r=>r.classList.add("playing"));
@@ -1038,7 +1084,7 @@ function renderPl(){
    return `<div class="ptr ${t?"":"missing"} ${t&&cur===i?"playing":""}" draggable="true" data-k="${k}" ${t?`data-i="${i}"`:""}><div class="grip" title="Arrastra para mover">⠿</div><div class="n">${k+1}</div>
    <div class="tt"><b>${esc(t?t.title:nm)}</b><span>${t?esc([t.artist,t.album,t.bpm?t.bpm+" BPM":"",fmt(t.dur)].filter(Boolean).join(" · ")):"No encontrado: "+esc(path)}</span></div>
    <div class="meta">${t&&t.bpm?`<span class="bpm">${t.bpm} BPM</span>`:""}${t?fmt(t.dur):""}</div>
-   <div class="btns"><button type="button" class="ic sm" data-ta="play" ${t?"":"disabled"} title="Escuchar">▶</button><button type="button" class="ic sm" data-ta="up" title="Subir" ${k?"":"disabled"}>▲</button><button type="button" class="ic sm" data-ta="down" title="Bajar" ${k<p.tracks.length-1?"":"disabled"}>▼</button><button type="button" class="ic sm" data-ta="rm" title="Quitar">✕</button></div></div>`}).join("")+`</div>`
+   <div class="btns">${t?favBtn(i):""}<button type="button" class="ic sm" data-ta="play" ${t?"":"disabled"} title="Escuchar">▶</button><button type="button" class="ic sm" data-ta="up" title="Subir" ${k?"":"disabled"}>▲</button><button type="button" class="ic sm" data-ta="down" title="Bajar" ${k<p.tracks.length-1?"":"disabled"}>▼</button><button type="button" class="ic sm" data-ta="rm" title="Quitar">✕</button></div></div>`}).join("")+`</div>`
    :`<p class="empty">Esta playlist está vacía. Ve a la Biblioteca y pulsa ＋ en los temas que quieras.</p>`;
  }
  $("#view").innerHTML=h+`</div></div>`;const m3=$("#m3uIn");if(m3)m3.onchange=importM3U;bindDrag();
@@ -1210,10 +1256,12 @@ function handleArtClick(e){
   st.artOpen[ai]=!(st.artOpen[ai]!==false);render()}
 }
 
-function setTab(t){st.tab=t;$("#tabLib").classList.toggle("on",t==="lib");$("#tabArt").classList.toggle("on",t==="art");$("#tabPl").classList.toggle("on",t==="pl");const qel=$("#q");if(qel)qel.placeholder=t==="art"?"Buscar artista…":"Buscar tema, artista, álbum o género…";if(t!=="art")st.artist=null;renderChips();render();$("#main").scrollTop=0}
+function setTab(t){st.tab=t;$("#tabLib").classList.toggle("on",t==="lib");$("#tabArt").classList.toggle("on",t==="art");$("#tabPl").classList.toggle("on",t==="pl");$("#tabFav").classList.toggle("on",t==="fav");const qel=$("#q");if(qel)qel.placeholder=t==="art"?"Buscar artista…":"Buscar tema, artista, álbum o género…";if(t!=="art")st.artist=null;renderChips();render();$("#main").scrollTop=0}
 $("#tabLib").onclick=()=>setTab("lib");
 $("#tabArt").onclick=()=>{if(st.tab==="art"&&st.artist){st.artist=null;render();$("#main").scrollTop=0}else setTab("art")};
 $("#tabPl").onclick=()=>setTab("pl");
+$("#tabFav").onclick=()=>setTab("fav");
+$("#npFav").onclick=e=>{e.stopPropagation();toggleFav(cur)};
 
 
 /* ================= Vista retro (pantalla completa y minireproductor) ================= */
@@ -1246,6 +1294,7 @@ function paintTrack(t){
   syncMarquee();
   paintLed();
   syncMiniPlay();
+  paintFavUI();
 }
 function paintLed(){
   const led=$("#led"),lab=$("#ledLab");
@@ -1295,6 +1344,7 @@ $("#moreRescan").onclick=()=>{$("#moreClose").click();closeDeck();$("#rescan").c
 $("#npAdd").onclick=()=>{if(cur>=0&&T[cur])pickPlaylist([T[cur].path]);else toast("Elige un tema primero")};
 $("#queueBtn").onclick=()=>openQueue();
 $("#mini").addEventListener("click",e=>{
+  if(e.target.closest("[data-mini-fav]")){e.stopPropagation();e.preventDefault();toggleFav(cur);return}
   if(e.target.closest("[data-mini-play]")){
     e.preventDefault();e.stopPropagation();
     $("#play").click();
