@@ -703,17 +703,18 @@ $("#dirInput").onchange=async e=>{
  dirHandle=null;rootName=(items[0]?.path||"").split("/")[0]||"Música";await idbSet("rootName",rootName);
  await ingestItems(items,im);e.target.value="";
 };
-$("#fileInput").onchange=async e=>{
- const fl=[...e.target.files];if(!fl.length)return;
+async function buildFileItems(fl){
  const items=[];
  const existing=await idbAll("tracks").catch(()=>[]);
  const used=new Set(existing.map(r=>r.path));
+ const byNameSize=new Map();for(const r of existing){const nm=(r.path||"").split("/").pop();byNameSize.set(nm+"|"+r.size,r.path)}
+ const seen=new Set();
  for(const f of fl){
   if(!AUDIO.test(f.name)&&!(f.type&&f.type.startsWith("audio/")))continue;
   let path=f.webkitRelativePath||("Importados/"+f.name);
+  const match=existing.find(r=>r.path===path&&r.size===f.size)?path:byNameSize.get(f.name+"|"+f.size);
+  if(match){if(!seen.has(match)){seen.add(match);items.push({path:match,file:f})}continue}
   if(used.has(path)){
-   const already=existing.find(r=>r.path===path&&r.size===f.size);
-   if(already){items.push({path,file:f});continue}
    const dot=f.name.lastIndexOf(".");
    const base=dot<0?f.name:f.name.slice(0,dot);
    const ext=dot<0?"":f.name.slice(dot);
@@ -721,12 +722,28 @@ $("#fileInput").onchange=async e=>{
    do{cand="Importados/"+base+" ("+n+")"+ext;n++}while(used.has(cand));
    path=cand;
   }
-  used.add(path);
+  used.add(path);seen.add(path);
   items.push({path,file:f});
  }
+ return items;
+}
+async function importFiles(fl){
+ const items=await buildFileItems(fl);
  if(!rootName){rootName="Importados";await idbSet("rootName",rootName)}
- await ingestItems(items,null);e.target.value="";
+ if(items.length)await ingestItems(items,null);else toast("No se han encontrado archivos de audio");
+ return items.map(x=>x.path);
+}
+$("#fileInput").onchange=async e=>{
+ const fl=[...e.target.files];e.target.value="";if(!fl.length)return;
+ await importFiles(fl);
 };
+async function filesToPl(p,fl){
+ const paths=await importFiles(fl);if(!paths.length)return;
+ let n=0;for(const x of paths)if(!p.tracks.includes(x)){p.tracks.push(x);n++}
+ save();st.pl=p.id;saveUi();if(st.tab==="pl")renderPl();
+ const dup=paths.length-n;
+ setTimeout(()=>toast(n?(n+" tema"+(n>1?"s":"")+" añadido"+(n>1?"s":"")+" a «"+p.name+"»"+(dup?" ("+dup+" ya estaba"+(dup>1?"n":"")+")":"")):("Ya estaban todos en «"+p.name+"»"),3200),50);
+}
 $("#addFiles").onclick=()=>{$("#fileInput").click()};
 
 async function ingestItems(items,imgs){
@@ -1365,12 +1382,12 @@ function plEntriesOrdered(p){
 function plPlayableOrdered(p){return plEntriesOrdered(p).map(e=>e.i).filter(i=>i!=null)}
 function renderPl(){
  if(st.pl&&!plGet(st.pl))st.pl=null;if(!st.pl&&pls.length)st.pl=pls[0].id;const p=st.pl&&plGet(st.pl);
- let h='<div class="pl-layout"><div class="pl-list"><button type="button" class="pri" id="plNew" style="justify-content:center;margin-bottom:8px">＋ Nueva playlist</button><label class="btnlab" style="width:100%;margin-bottom:12px">⇪ Importar .m3u<input type="file" id="m3uIn" accept=".m3u,.m3u8,audio/x-mpegurl" class="hide"></label>'
+ let h='<div class="pl-layout"><div class="pl-list"><button type="button" class="pri" id="plNew" style="justify-content:center;margin-bottom:8px">＋ Nueva playlist</button><label class="btnlab" style="width:100%;margin-bottom:8px">＋ Playlist desde archivos<input type="file" id="plNewFiles" multiple accept="audio/*,.mp3,.m4a,.aac,.wav,.flac,.ogg,.opus" class="hide"></label><label class="btnlab" style="width:100%;margin-bottom:12px">⇪ Importar .m3u<input type="file" id="m3uIn" accept=".m3u,.m3u8,audio/x-mpegurl" class="hide"></label>'
   +pls.map(x=>'<button type="button" data-sel="'+x.id+'" class="'+(p&&x.id===p.id?"on":"")+'"><span>'+esc(x.name)+'</span><span>'+x.tracks.length+'</span></button>').join("")+'</div><div>';
- if(!p)h+='<p class="empty">Crea tu primera playlist con “＋ Nueva playlist” y añade temas desde la Biblioteca con el botón ＋.</p>';
+ if(!p)h+='<p class="empty">Crea tu primera playlist con “＋ Nueva playlist” o elige canciones de Archivos (iPhone) o del PC con “＋ Playlist desde archivos”. También puedes añadir temas desde la Biblioteca con el botón ＋.</p>';
  else{const entries=plEntriesOrdered(p);const ok=entries.map(e=>e.i).filter(i=>i!=null);const tot=ok.reduce((s,i)=>s+(T[i].dur||0),0);const miss=entries.length-ok.length;const missBpm=ok.filter(i=>!T[i].bpm&&T[i].file).length;const sorted=st.sort==="bpm_asc"||st.sort==="bpm_desc";
   h+='<div class="pl-head"><h2>'+esc(p.name)+'</h2><span class="note">'+p.tracks.length+' temas'+(tot?" · "+fmt(tot):"")+'</span></div>'
-   +'<div class="pl-head"><button type="button" class="pri" data-pa="play" '+(ok.length?"":"disabled")+'>▶ Reproducir</button><button type="button" data-pa="ren">✎ Renombrar</button><button type="button" data-pa="del">🗑 Borrar</button><button type="button" data-pa="m3u" '+(p.tracks.length?"":"disabled")+'>⇩ Exportar .m3u</button></div>';
+   +'<div class="pl-head"><button type="button" class="pri" data-pa="play" '+(ok.length?"":"disabled")+'>▶ Reproducir</button><label class="btnlab pri">＋ Añadir archivos<input type="file" id="plAddFiles" multiple accept="audio/*,.mp3,.m4a,.aac,.wav,.flac,.ogg,.opus" class="hide"></label>'+(canWebkitDir?'<label class="btnlab">＋ Carpeta<input type="file" id="plAddDir" webkitdirectory multiple class="hide"></label>':'')+'<button type="button" data-pa="ren">✎ Renombrar</button><button type="button" data-pa="del">🗑 Borrar</button><button type="button" data-pa="m3u" '+(p.tracks.length?"":"disabled")+'>⇩ Exportar .m3u</button></div>';
   if(p.tracks.length)h+=sortBarHtml({missing:missBpm});
   if(miss)h+='<p class="note">⚠ '+miss+' tema'+(miss>1?"s no están":" no está")+' en la biblioteca'+(T.length?"":" (añade tus canciones en la Biblioteca)")+'. Aparecen en gris.</p>';
   if(sorted&&p.tracks.length)h+='<p class="note">Ordenado por BPM (cambia a «Normal» para reordenar manualmente).</p>';
@@ -1380,9 +1397,15 @@ function renderPl(){
     +'<div class="tt"><b>'+esc(t?t.title:nm)+'</b><span>'+(t?esc([t.artist,t.album,t.bpm?t.bpm+" BPM":"",fmt(t.dur)].filter(Boolean).join(" · ")):"No encontrado: "+esc(path))+'</span></div>'
     +'<div class="meta">'+(t&&t.bpm?'<span class="bpm">'+t.bpm+' BPM</span>':"")+(t?fmt(t.dur):"")+'</div>'
     +'<div class="btns">'+(t?favBtn(i):"")+'<button type="button" class="ic sm" data-ta="play" '+(t?"":"disabled")+' title="Escuchar">▶</button>'+(sorted?"":'<button type="button" class="ic sm" data-ta="up" title="Subir" '+(k?"":"disabled")+'>▲</button><button type="button" class="ic sm" data-ta="down" title="Bajar" '+(k<p.tracks.length-1?"":"disabled")+'>▼</button>')+'<button type="button" class="ic sm" data-ta="rm" title="Quitar">✕</button></div></div>'}).join("")+'</div>'
-   :'<p class="empty">Esta playlist está vacía. Ve a la Biblioteca y pulsa ＋ en los temas que quieras.</p>';
+   :'<p class="empty">Esta playlist está vacía. Pulsa “＋ Añadir archivos” para elegir canciones de Archivos (iPhone) o del PC, o ve a la Biblioteca y pulsa ＋ en los temas que quieras.</p>';
  }
- $("#view").innerHTML=h+'</div></div>';const m3=$("#m3uIn");if(m3)m3.onchange=importM3U;if(st.sort==="normal")bindDrag();
+ $("#view").innerHTML=h+'</div></div>';const m3=$("#m3uIn");if(m3)m3.onchange=importM3U;
+ const pf=$("#plAddFiles"),pd=$("#plAddDir"),nf=$("#plNewFiles");
+ const onAdd=async e=>{const fl=[...e.target.files];e.target.value="";const q=plGet(st.pl);if(fl.length&&q)await filesToPl(q,fl)};
+ if(pf)pf.onchange=onAdd;if(pd)pd.onchange=onAdd;
+ if(nf)nf.onchange=e=>{const fl=[...e.target.files];e.target.value="";if(!fl.length)return;
+  const rp=fl[0].webkitRelativePath||"";const def=rp.includes("/")?rp.split("/")[0]:"Sesión "+new Date().toLocaleDateString("es-ES");
+  ask("Nombre de la nueva playlist",def,n=>{const q=newPl(n);st.pl=q.id;save();renderPl();filesToPl(q,fl)})};if(st.sort==="normal")bindDrag();
 }
 $("#view").addEventListener("click",e=>{
  if(st.tab!=="pl")return;
