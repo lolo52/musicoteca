@@ -995,12 +995,90 @@ function sortByBpm(indices,mode){
  });
 }
 
+/* ---------- Limpiar duplicados ---------- */
+/*DEDUP-CORE-START*/
+function dedupNorm(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\.[a-z0-9]{2,4}$/,"").replace(/[\(\[][^\)\]]*(official|video|audio|lyric)[^\)\]]*[\)\]]/g,"").replace(/[^a-z0-9]+/g," ").trim()}
+function dedupCore(recs,plists,favs){
+ const n=recs.length,par=[...Array(n).keys()];
+ const find=i=>{while(par[i]!==i){par[i]=par[par[i]];i=par[i]}return i};
+ const uni=(a,b)=>{a=find(a);b=find(b);if(a!==b)par[b]=a};
+ const sizeOf=r=>r.size||(r.blob&&r.blob.size)||0;
+ const byFile=new Map();
+ recs.forEach((r,i)=>{const sz=sizeOf(r);if(!sz)return;const k=String(r.path||"").split("/").pop().toLowerCase()+"|"+sz;if(byFile.has(k))uni(byFile.get(k),i);else byFile.set(k,i)});
+ const byMeta=new Map();
+ recs.forEach((r,i)=>{const t=dedupNorm(r.title);if(t.length<3)return;const k=t+"|"+dedupNorm(r.artist);(byMeta.get(k)||byMeta.set(k,[]).get(k)).push(i)});
+ for(const arr of byMeta.values())for(let a=0;a<arr.length;a++)for(let b=a+1;b<arr.length;b++){
+  const x=recs[arr[a]],y=recs[arr[b]];
+  if(x.dur>0&&y.dur>0&&Math.abs(x.dur-y.dur)>2)continue;
+  uni(arr[a],arr[b]);
+ }
+ const used=new Set(favs);for(const p of plists)for(const t of p.tracks||[])used.add(t);
+ const score=r=>{let s=0;const dir=r.dir||String(r.path||"").split("/").slice(0,-1).join("/");
+  if(dir&&!/^importados$/i.test(dir)&&!/^importados\//i.test(String(r.path)))s+=100;
+  if(r.bpm>0)s+=20;if(r.pic||r.cover)s+=15;if(r.artist)s+=10;if(r.album&&r.album!=="Sueltos")s+=10;if(r.genre&&r.genre!=="Sin género")s+=5;
+  if(used.has(r.path))s+=30;return s};
+ const groups=new Map();recs.forEach((r,i)=>{const g=find(i);(groups.get(g)||groups.set(g,[]).get(g)).push(r)});
+ const remap=new Map(),keepUpd=[],remove=[];
+ for(const g of groups.values()){
+  if(g.length<2)continue;
+  g.sort((a,b)=>score(b)-score(a)||String(a.path).localeCompare(String(b.path)));
+  const keep=g[0],upd={};
+  for(const d of g.slice(1)){remap.set(d.path,keep.path);remove.push(d);
+   for(const f of["bpm","key","artist","album","genre","pic","dur"])if(!keep[f]&&upd[f]==null&&d[f]&&!(f==="album"&&d[f]==="Sueltos")&&!(f==="genre"&&d[f]==="Sin género"))upd[f]=d[f];}
+  if(Object.keys(upd).length)keepUpd.push({rec:keep,upd});
+ }
+ let plDupes=0;
+ const newPls=plists.map(p=>{const seen=new Set(),out=[];for(const t of p.tracks||[]){const m=remap.get(t)||t;if(seen.has(m)){plDupes++;continue}seen.add(m);out.push(m)}return{...p,tracks:out}});
+ const fseen=new Set(),newFavs=[];for(const f of favs){const m=remap.get(f)||f;if(!fseen.has(m)){fseen.add(m);newFavs.push(m)}}
+ const dirOf=r=>r.dir||String(r.path||"").split("/").slice(0,-1).join("/");
+ const rmSet=new Set(remove.map(r=>r.path));
+ const before=new Set(recs.map(dirOf)),after=new Set(recs.filter(r=>!rmSet.has(r.path)).map(dirOf));
+ const goneDirs=[...before].filter(d=>!after.has(d));
+ return{remove,keepUpd,remap,newPls,newFavs,plDupes,goneDirs};
+}
+/*DEDUP-CORE-END*/
+async function findDuplicates(){
+ const recs=await idbAll("tracks");
+ return dedupCore(recs,pls,FAVS);
+}
+async function cleanDuplicates(){
+ let plan;try{plan=await findDuplicates()}catch(e){toast("No se pudo revisar la biblioteca");return}
+ const nT=plan.remove.length,nD=plan.goneDirs.length,nP=plan.plDupes;
+ if(!nT&&!nP){toast("No hay carpetas ni temas duplicados ✓");return}
+ const li=[];
+ if(nT)li.push("<li><b>"+nT+"</b> tema"+(nT>1?"s":"")+" duplicado"+(nT>1?"s":"")+" se eliminará"+(nT>1?"n":"")+"</li>");
+ if(nD)li.push("<li><b>"+nD+"</b> carpeta"+(nD>1?"s":"")+"/álbum"+(nD>1?"es":"")+" vacío"+(nD>1?"s":"")+" desaparecerá"+(nD>1?"n":"")+"</li>");
+ if(nP)li.push("<li><b>"+nP+"</b> entrada"+(nP>1?"s":"")+" repetida"+(nP>1?"s":"")+" en playlists</li>");
+ modal('<h3>🧹 Limpiar duplicados</h3><ul style="margin:8px 0 8px 18px;line-height:1.6">'+li.join("")+'</ul><p style="opacity:.8">Tus playlists, favoritos y BPM se conservan intactos.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button type="button" data-x>Cancelar</button><button type="button" class="pri" data-ok>Limpiar ahora</button></div>',(bg,close)=>{
+  bg.querySelector("[data-x]").onclick=close;
+  bg.querySelector("[data-ok]").onclick=async()=>{close();
+   try{
+    const db=await idb();
+    const tx=db.transaction(["tracks","covers"],"readwrite");const ts=tx.objectStore("tracks"),cs=tx.objectStore("covers");
+    for(const k of plan.keepUpd)ts.put(Object.assign({},k.rec,k.upd));
+    for(const r of plan.remove)ts.delete(r.id);
+    for(const d of plan.goneDirs)cs.delete(d);
+    await txDone(tx);
+    pls=plan.newPls;FAVS.splice(0,FAVS.length,...plan.newFavs);
+    saveFavs();save();
+    await rebuildFromDB();paintFavUI();
+    const parts=[];if(nT)parts.push(nT+" tema"+(nT>1?"s":"")+" duplicado"+(nT>1?"s":""));if(nD)parts.push(nD+" carpeta"+(nD>1?"s":""));
+    let msg="Limpieza lista: "+(parts.length?parts.join(" y ")+" eliminado"+((nT+nD)>1?"s":""):"");
+    if(nP)msg+=(parts.length?" · ":"")+nP+" repetido"+(nP>1?"s":"")+" quitado"+(nP>1?"s":"")+" de playlists";
+    toast(msg,4000);
+   }catch(e){console.warn(e);toast("No se pudo completar la limpieza")}
+  };
+ });
+}
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("[data-dedupe]")){e.preventDefault();e.stopPropagation();cleanDuplicates()}},true);
+
 function sortBarHtml(opts){
  opts=opts||{};
  const missing=opts.missing||0;
  const s=st.sort||"normal";
  let act="";
  if(opts.showPlayAll)act+='<button type="button" class="pri" data-bpm-play>▶ Todo</button>';
+ if(opts.dedupe&&T.length)act+='<button type="button" data-dedupe title="Buscar y quitar temas duplicados">🧹 Limpiar duplicados</button>';
  if(bpmBatch.running){
   act+='<span class="bpm-prog" data-bpm-prog>⚡ Analizando BPM: '+bpmBatch.done+'/'+bpmBatch.total+'…</span><button type="button" data-bpm-stop>Detener</button>';
  }else if(missing>0){
@@ -1147,7 +1225,7 @@ function render(){
   const withBpm=list.filter(i=>T[i].bpm>0).length;
   const tot=list.reduce((s,i)=>s+(T[i].dur||0),0);
   const lim=showMore._bpm?1e9:LIMIT;
-  let h=sortBarHtml({showPlayAll:list.length>0,missing:missVis});
+  let h=sortBarHtml({showPlayAll:list.length>0,missing:missVis,dedupe:true});
   if(!list.length){
    h+=w.length?'<p class="empty">Nada coincide con “'+esc(st.q)+'”.</p>':'<p class="empty">No hay temas en este género.</p>';
   }else{
@@ -1157,7 +1235,7 @@ function render(){
   $("#view").innerHTML=h;
   return;
  }
- let h=sortBarHtml({missing:missVis}),total=0;
+ let h=sortBarHtml({missing:missVis,dedupe:true}),total=0;
  if(!w.length&&st.genre==="Todos")h+='<p class="note">Biblioteca'+(rootName?" «"+esc(rootName)+"»":"")+': '+A.length+' álbum'+(A.length!==1?"es":"")+' · '+T.length+' tema'+(T.length!==1?"s":"")+'. Toca un álbum para ver sus temas. «＋ Canciones» añade más.</p>';
  for(const g of GENRES){
   if(st.genre!=="Todos"&&st.genre!==g)continue;
