@@ -307,6 +307,11 @@ button.key svg{width:26px;height:26px;fill:var(--ink)}
   .crt{max-height:300px}
   button.key{min-height:68px;height:68px}
 }
+#btnTuning.on{background:#111;color:#FFE600}
+#tunPop{position:fixed;z-index:9999;left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,calc(100vw - 24px));box-sizing:border-box;background:#fff;color:#111;border-radius:18px;padding:16px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+#tunPop.hide{display:none}#tunPop h3{margin:0 0 10px;font-size:17px}
+#tunPop .tp-row{display:flex;gap:8px;margin:8px 0;align-items:center}#tunPop .tp-row button{flex:1;padding:8px 4px;border-radius:12px;border:1px solid #ddd;background:#f6f6f6;font:inherit;font-size:13px;line-height:1.2;cursor:pointer;color:#111}
+#tunPop .tp-row button.on{background:#FFE600;border-color:#111;font-weight:700}#tunPop input[type=range]{flex:1;min-width:0}#tunRead{font-weight:600;text-align:center;margin:6px 0}
 </style>
 </head>
 <body>
@@ -319,6 +324,7 @@ button.key svg{width:26px;height:26px;fill:var(--ink)}
    <button type="button" id="addFiles" class="sm pri" title="Añadir canciones">＋ Canciones</button>
    <button type="button" id="pick" class="sm hide" title="Elegir la carpeta de música">📁 Carpeta</button>
    <button type="button" id="rescan" class="sm hide" title="Volver a leer la carpeta">↻ Actualizar</button>
+   <button type="button" id="btnTuning" class="sm" title="Afinación (Hz)">🎵 440 Hz</button>
    <input id="fileInput" type="file" multiple accept="audio/*,.mp3,.m4a,.aac,.wav,.flac" class="hide">
    <input id="dirInput" type="file" webkitdirectory multiple class="hide">
   </header>
@@ -1359,7 +1365,7 @@ function start(){
  unlockAudio();
  if(unlockCtx&&unlockCtx.state==="suspended")unlockCtx.resume();
  if(curUrl){try{URL.revokeObjectURL(curUrl)}catch(e){}}
- curUrl=URL.createObjectURL(t.file);au.src=curUrl;
+ curUrl=URL.createObjectURL(t.file);au.src=curUrl;window.applyTuning&&applyTuning();
  const playP=au.play();
  if(playP)playP.catch(err=>{if(err.name!=="AbortError")toast("No se puede reproducir este archivo ("+t.ext+")")});
  paintTrack(t);openDeck();paintFavUI();
@@ -1786,6 +1792,27 @@ async function init(){
 }
 init();
 
+</script>
+<div id="tunPop" class="hide" role="dialog" aria-label="Afinación"><h3>Afinación (La₄)</h3>
+<div class="tp-row"><button type="button" data-hz="432">432 Hz<br><small>−31.8 ct</small></button><button type="button" data-hz="440">440 Hz<br><small>Estándar</small></button><button type="button" data-hz="444">444 Hz<br><small>C=528 · +15.7 ct</small></button></div>
+<div class="tp-row"><button type="button" id="tunMinus" style="flex:0 0 40px">−</button><input type="range" id="tunSlider" min="415" max="465" step="1"><button type="button" id="tunPlus" style="flex:0 0 40px">+</button></div>
+<div id="tunRead"></div><div class="tp-row"><button type="button" id="tunReset">Restablecer 440 Hz</button><button type="button" id="tunClose">Cerrar</button></div></div>
+<script>
+(function(){const au=document.getElementById("au"),K="reproductor.tuningHz",btn=document.getElementById("btnTuning"),pop=document.getElementById("tunPop"),sl=document.getElementById("tunSlider"),rd=document.getElementById("tunRead");
+let hz=parseFloat(localStorage.getItem(K))||440;if(hz<415||hz>465)hz=440;window.tuningHz=hz;
+const ct=h=>1200*Math.log2(h/440);
+function applyTuning(){const ratio=hz/440,ps=hz!==440;try{au.preservesPitch=!ps;au.mozPreservesPitch=!ps;au.webkitPreservesPitch=!ps;au.defaultPlaybackRate=ratio;au.playbackRate=ratio}catch(e){}}
+window.applyTuning=applyTuning;
+function ui(){btn.textContent="🎵 "+hz+" Hz";btn.classList.toggle("on",hz!==440);sl.value=hz;const c=ct(hz);rd.textContent="La₄ = "+hz+" Hz ("+(c>=0?"+":"−")+Math.abs(c).toFixed(1)+" ct)"+(hz===444?" · Do₅=528 Hz":"");pop.querySelectorAll("[data-hz]").forEach(b=>b.classList.toggle("on",+b.dataset.hz===hz))}
+function setHz(h){hz=Math.max(415,Math.min(465,Math.round(h)));window.tuningHz=hz;if(hz===440)localStorage.removeItem(K);else localStorage.setItem(K,hz);applyTuning();ui()}
+["loadstart","loadedmetadata","canplay","play"].forEach(ev=>au.addEventListener(ev,applyTuning));
+btn.addEventListener("click",e=>{e.stopPropagation();pop.classList.toggle("hide")});
+pop.addEventListener("click",e=>{e.stopPropagation();const b=e.target.closest("[data-hz]");if(b)setHz(+b.dataset.hz)});
+document.getElementById("tunMinus").onclick=()=>setHz(hz-1);document.getElementById("tunPlus").onclick=()=>setHz(hz+1);
+document.getElementById("tunReset").onclick=()=>setHz(440);document.getElementById("tunClose").onclick=()=>pop.classList.add("hide");
+sl.addEventListener("input",()=>setHz(+sl.value));
+document.addEventListener("click",()=>pop.classList.add("hide"));document.addEventListener("keydown",e=>{if(e.key==="Escape")pop.classList.add("hide")});
+applyTuning();ui()})();
 </script>
 </body>
 </html>
