@@ -62,8 +62,11 @@ header h1{font-size:18px;margin:0 8px 0 0;white-space:nowrap}
 .tabs button.on{background:linear-gradient(#b06a54,#8f5743);border-color:#7a4636;color:#fff}
 #storbar{padding:6px 14px;font-size:12px;color:var(--mute);background:transparent;border-bottom:1px solid #E8C20066}
 #storbar:empty{display:none}
-#chips{display:flex;flex-wrap:wrap;gap:6px;padding:8px 14px;background:transparent;border-bottom:1px solid #E8C20066}
+#chips{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;padding:6px 14px;flex:0 0 auto;max-height:56px;overflow:hidden;background:transparent;border-bottom:1px solid #E8C20066}
 #chips:empty{display:none}
+#chips label{font-size:13px;color:var(--mute);white-space:nowrap}
+#gsel{flex:1 1 auto;min-width:0;max-width:420px;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid #E8C20088;background:var(--panel2);color:var(--text)}
+#gclr{flex:0 0 auto}
 .chip{border-radius:20px;min-height:40px;font-size:14px}
 .chip.on{background:linear-gradient(#c47a62,#9a5c47);border-color:#7a4636;color:#fff;font-weight:600}
 main{overflow:auto;-webkit-overflow-scrolling:touch}
@@ -1198,8 +1201,10 @@ const covHtml=(ai,cls)=>A[ai]&&A[ai].cover?`<img class="cov ${cls||""}" src="${A
 function renderChips(){
  if(st.tab!=="lib"||!T.length){$("#chips").innerHTML="";return}
  const cnt={};T.forEach(t=>cnt[A[t.a].g]=(cnt[A[t.a].g]||0)+1);
- $("#chips").innerHTML=["Todos",...GENRES].map(g=>`<button type="button" class="chip ${st.genre===g?"on":""}" data-g="${esc(g)}">${esc(g)}${g==="Todos"?" · "+T.length:" · "+cnt[g]}</button>`).join("");
+ if(st.genre!=="Todos"&&!GENRES.includes(st.genre))st.genre="Todos";
+ $("#chips").innerHTML='<label for="gsel">Género:</label><select id="gsel" aria-label="Filtrar por género">'+["Todos",...GENRES].map(g=>'<option value="'+esc(g)+'"'+(st.genre===g?" selected":"")+'>'+esc(g==="Todos"?"Todos ("+GENRES.length+" géneros)":g)+' · '+(g==="Todos"?T.length:cnt[g])+'</option>').join("")+'</select>'+(st.genre!=="Todos"?'<button type="button" class="sm" id="gclr" data-g="Todos">✕ Todos</button>':"");
 }
+$("#chips").onchange=e=>{if(e.target.id!=="gsel")return;st.genre=e.target.value;renderChips();render();$("#main").scrollTop=0};
 $("#chips").onclick=e=>{const b=e.target.closest("[data-g]");if(!b)return;st.genre=b.dataset.g;renderChips();render();$("#main").scrollTop=0};
 function trackRow(i){const t=T[i];
  const sub=[t.artist,t.bpm?t.bpm+" BPM":"",fmt(t.dur)].filter(Boolean).join(" · ");
