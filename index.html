@@ -149,6 +149,10 @@ button.ic.saved,button.saved{color:var(--ok);border-color:#2a5a3a}
 .dj-search-wrap{position:relative;margin-bottom:10px}
 .dj-search-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .dj-search-row input[type=search]{flex:1 1 220px;min-width:160px}
+.dj-pl-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.dj-pl-row select{flex:1 1 180px;min-width:0;max-width:100%}
+.dj-bpm-edit{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.dj-bpm-edit input[type=number]{width:86px;min-height:34px;padding:0 8px;border-radius:8px;background:var(--panel2);color:var(--text);border:1px solid var(--line);font:inherit;font-size:13px}
 .dj-dd{position:absolute;left:0;right:0;top:100%;margin-top:4px;background:var(--panel2);border:1px solid #3a4252;border-radius:12px;max-height:300px;overflow-y:auto;z-index:30;box-shadow:0 12px 30px rgba(0,0,0,.55)}
 .dj-dd-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer}
 .dj-dd-item:last-child{border-bottom:0}
@@ -476,6 +480,7 @@ function playList(list,idx){queue=list.slice();qi=idx<0?0:idx;start()}
 function start(){
  if(qi<0||qi>=queue.length)return;
  cur=queue[qi];
+ const _uc=$("#djUseCur");if(_uc)_uc.disabled=false;
  revokeCurBlob();
  document.querySelectorAll(".tr.playing,.ptr.playing").forEach(r=>r.classList.remove("playing"));
  if(isLocalItem(cur)){
@@ -621,7 +626,7 @@ function renderPl(){
    const r=e.rec,k=e.k,hasFile=!!(r&&(r.blob||r.file));
    const title=r?r.title:(e.path.split("/").pop()||e.path);
    const sub=r?[r.artist,r.album&&r.album!=="Sueltos"?r.album:""].filter(Boolean).join(" · ")||"Archivo local":"No encontrado: "+e.path;
-   return `<div class="ptr ${sorted?"no-drag ":""}${hasFile?"":"missing"} ${hasFile&&isCurLocal(r.path)?"playing":""}" draggable="${sorted?"false":"true"}" data-k="${k}" data-local="1" ${hasFile?`data-lpath="${esc(r.path)}"`:""}>${sorted?"":'<div class="grip" title="Arrastra para mover">⠿</div>'}<div class="n" style="color:var(--mute);text-align:right">${pos+1}</div><div class="tt"><b>${esc(title)}</b><span>${esc(sub)}</span></div><div class="meta">${r&&r.bpm?`<span class="bpm">${+r.bpm} BPM</span>`:""}${r&&r.dur?fmt(r.dur):""}</div><div class="btns"><button type="button" class="ic sm" data-lta="play" ${hasFile?"":"disabled"} title="Escuchar">▶</button>${sorted?"":`<button type="button" class="ic sm" data-lta="up" title="Subir" ${k?"":"disabled"}>▲</button><button type="button" class="ic sm" data-lta="down" title="Bajar" ${k<entries.length-1?"":"disabled"}>▼</button>`}<button type="button" class="ic sm" data-lta="rm" title="Quitar">✕</button></div></div>`;
+   return `<div class="ptr ${sorted?"no-drag ":""}${hasFile?"":"missing"} ${hasFile&&isCurLocal(r.path)?"playing":""}" draggable="${sorted?"false":"true"}" data-k="${k}" data-local="1" ${hasFile?`data-lpath="${esc(r.path)}"`:""}>${sorted?"":'<div class="grip" title="Arrastra para mover">⠿</div>'}<div class="n" style="color:var(--mute);text-align:right">${pos+1}</div><div class="tt"><b>${esc(title)}</b><span>${esc(sub)}</span></div><div class="meta">${r&&r.bpm?`<span class="bpm">${+r.bpm} BPM</span>`:""}${r&&r.dur?fmt(r.dur):""}</div><div class="btns"><button type="button" class="ic sm" data-lta="play" ${hasFile?"":"disabled"} title="Escuchar">▶</button><button type="button" class="ic sm" data-lta="mix" title="Buscar mezclas en Estudio DJ">🔗</button>${sorted?"":`<button type="button" class="ic sm" data-lta="up" title="Subir" ${k?"":"disabled"}>▲</button><button type="button" class="ic sm" data-lta="down" title="Bajar" ${k<entries.length-1?"":"disabled"}>▼</button>`}<button type="button" class="ic sm" data-lta="rm" title="Quitar">✕</button></div></div>`;
   }).join("")+`</div>`:`<p class="empty">Esta playlist local está vacía. Pulsa “＋ Añadir archivos” para elegir canciones de tu dispositivo.</p>`;
  }else{
   const ids=plTracks(p);const tot=ids.reduce((s,i)=>s+(T[i][4]||0),0);
@@ -629,7 +634,7 @@ function renderPl(){
   <div class="pl-head"><button type="button" class="pri" data-pa="play" ${ids.length?"":"disabled"}>▶ Reproducir</button><button type="button" data-pa="off" ${ids.length?"":"disabled"} class="${ids.length&&ids.every(isSaved)?"saved":""}">${ids.length&&ids.every(isSaved)?"✓ En el Reproductor":"📥 Guardar sin internet"}</button><button type="button" data-pa="ren">✎ Renombrar</button><button type="button" data-pa="del">🗑 Borrar</button><button type="button" data-pa="m3u" ${ids.length?"":"disabled"}>Exportar .m3u</button><button type="button" data-pa="links" ${ids.length?"":"disabled"}>Lista de enlaces</button><button type="button" data-pa="dl" ${ids.length?"":"disabled"}>⬇ ${IOS?"Enlaces para descargar":"Descargar playlist"}</button></div>`;
   const nolic=[...new Set(ids.map(i=>T[i][0]).filter(a=>!A[a].lic))];
   if(nolic.length)h+=`<p class="note">⚠ ${nolic.length} álbum${nolic.length>1?"es":""} de esta playlist no indican licencia: solo uso personal.</p>`;
-  h+=ids.length?`<div id="plRows">`+ids.map((i,k)=>`<div class="ptr ${cur===i?"playing":""}" draggable="true" data-k="${k}" data-i="${i}"><div class="grip" title="Arrastra para mover">⠿</div><div class="n" style="color:var(--mute);text-align:right">${k+1}</div><div class="tt"><b>${esc(T[i][2])}</b><span>${esc(artist(i))} · ${esc(A[T[i][0]].t)}${isSaved(i)?" · ✓":""}</span></div><div class="meta">${T[i][5]?`<span class="bpm">${+T[i][5]} BPM</span>`:""}${keyBadge(T[i][7])}${energyBadge(T[i][8])}${fmt(T[i][4])}</div><div class="btns"><button type="button" class="ic sm" data-ta="play" title="Escuchar">▶</button><button type="button" class="ic sm ${isSaved(i)?"saved":""}" data-ta="off" title="${isSaved(i)?"Ya está en el Reproductor":"Guardar sin internet"}">${isSaved(i)?"✓":"📥"}</button><button type="button" class="ic sm" data-ta="up" title="Subir" ${k?"":"disabled"}>▲</button><button type="button" class="ic sm" data-ta="down" title="Bajar" ${k<ids.length-1?"":"disabled"}>▼</button><button type="button" class="ic sm" data-ta="dl" title="${DL_LABEL}">⬇</button><button type="button" class="ic sm" data-ta="rm" title="Quitar">✕</button></div></div>`).join("")+`</div>`:`<p class="empty">Esta playlist está vacía. Ve a la Biblioteca y pulsa ＋ en los temas que quieras.</p>`;
+  h+=ids.length?`<div id="plRows">`+ids.map((i,k)=>`<div class="ptr ${cur===i?"playing":""}" draggable="true" data-k="${k}" data-i="${i}"><div class="grip" title="Arrastra para mover">⠿</div><div class="n" style="color:var(--mute);text-align:right">${k+1}</div><div class="tt"><b>${esc(T[i][2])}</b><span>${esc(artist(i))} · ${esc(A[T[i][0]].t)}${isSaved(i)?" · ✓":""}</span></div><div class="meta">${T[i][5]?`<span class="bpm">${+T[i][5]} BPM</span>`:""}${keyBadge(T[i][7])}${energyBadge(T[i][8])}${fmt(T[i][4])}</div><div class="btns"><button type="button" class="ic sm" data-ta="play" title="Escuchar">▶</button><button type="button" class="ic sm" data-ta="mix" title="Buscar mezclas en Estudio DJ">🔗</button><button type="button" class="ic sm ${isSaved(i)?"saved":""}" data-ta="off" title="${isSaved(i)?"Ya está en el Reproductor":"Guardar sin internet"}">${isSaved(i)?"✓":"📥"}</button><button type="button" class="ic sm" data-ta="up" title="Subir" ${k?"":"disabled"}>▲</button><button type="button" class="ic sm" data-ta="down" title="Bajar" ${k<ids.length-1?"":"disabled"}>▼</button><button type="button" class="ic sm" data-ta="dl" title="${DL_LABEL}">⬇</button><button type="button" class="ic sm" data-ta="rm" title="Quitar">✕</button></div></div>`).join("")+`</div>`:`<p class="empty">Esta playlist está vacía. Ve a la Biblioteca y pulsa ＋ en los temas que quieras.</p>`;
  }
  $("#view").innerHTML=h+`</div></div>`;
  const nf=$("#plNewLocalFiles");
@@ -671,6 +676,7 @@ $("#view").addEventListener("click",e=>{
   if(lta&&row){
    const k=+row.dataset.k,a=lta.dataset.lta;
    if(a==="play"&&row.dataset.lpath){const q=localPlPlayableOrdered(lp);const idx=q.findIndex(x=>x.path===row.dataset.lpath);playList(q,Math.max(0,idx))}
+   if(a==="mix"){const pth=row.dataset.lpath||lp.tracks[k];const rec=resolveLocalRec(pth)||{local:true,path:pth,title:(pth||"").split("/").pop()||"Archivo local"};openMixForLocal(rec);return}
    if(a==="rm"){lp.tracks.splice(k,1);saveLocalPlaylist(lp).then(()=>renderPl())}
    if(a==="up"&&k>0)moveLocal(lp,k,k-1);
    if(a==="down"&&k<lp.tracks.length-1)moveLocal(lp,k,k+1);
@@ -695,6 +701,7 @@ $("#view").addEventListener("click",e=>{
  const ta=e.target.closest("[data-ta]");const row=e.target.closest(".ptr");
  if(ta&&row){const k=+row.dataset.k;const a=ta.dataset.ta;const ids=plTracks(p);
   if(a==="play")playList(ids,k);
+  if(a==="mix"){openMixFor(ids[k]);return}
   if(a==="off")saveOffline([ids[k]], "“"+T[ids[k]][2]+"”");
   if(a==="dl")downloadTrack(ids[k]);
   if(a==="rm"){p.tracks=ids.map(tid);p.tracks.splice(k,1);save();renderPl()}
@@ -802,6 +809,8 @@ async function loadSavedSet(){
     album:r.album||"Sueltos",
     genre:r.genre||"Sin género",
     bpm:r.bpm||repBpm[dk]||null,
+    key:r.key||"",
+    energy:r.energy??null,
     dur:r.dur||repDur[dk]||null,
     size:r.size||(blob&&blob.size)||0,
     ext:r.ext||((r.path.split(".").pop()||"").toUpperCase()),
@@ -1293,18 +1302,184 @@ function mixScore(i1,i2,dir){
  const reason=[cs.tag,bs.tag].filter(Boolean).join(" · ");
  return{score,reason,pass,harm:cs.harm,bpmOk:bs.ok};
 }
-function getMixMatches(seedIdx,dir,genre,limit){
+const isLocalSeed=x=>!!(x&&typeof x==="object"&&x.local);
+const hasCurTrack=()=>(typeof cur==="number"&&cur>=0&&cur<T.length)||isLocalItem(cur);
+let _offPathMap=null,_normTitleMap=null;
+function cleanTitleForMatch(s){
+ return norm(String(s||"").replace(/\.[^.]+$/,"").replace(/^\s*\d+[\s._-]+/,"").trim());
+}
+function ensureCatalogMatchMaps(){
+ if(_offPathMap)return;
+ _offPathMap=new Map();
+ _normTitleMap=new Map();
+ for(let i=0;i<T.length;i++){
+  _offPathMap.set(offPath(i),i);
+  const nt=cleanTitleForMatch(T[i][2]);
+  if(nt){
+   if(!_normTitleMap.has(nt))_normTitleMap.set(nt,[]);
+   _normTitleMap.get(nt).push(i);
+  }
+ }
+}
+function matchCatalogByLocal(rec){
+ if(!rec)return null;
+ ensureCatalogMatchMaps();
+ if(rec.path&&_offPathMap.has(rec.path))return _offPathMap.get(rec.path);
+ const nt=cleanTitleForMatch(rec.title||(rec.path||"").split("/").pop());
+ if(!nt)return null;
+ const cands=_normTitleMap.get(nt);
+ if(!cands||!cands.length)return null;
+ if(cands.length===1)return cands[0];
+ const na=norm(rec.artist||"");
+ if(na){
+  const byArt=cands.find(i=>norm(artist(i))===na||norm(artist(i)).includes(na)||na.includes(norm(artist(i))));
+  if(byArt!=null)return byArt;
+ }
+ return cands[0];
+}
+function makeLocalSeed(item){
+ if(!item)return null;
+ const pth=typeof item==="string"?item:(item.path||"");
+ const rec=pth?resolveLocalRec(pth):null;
+ const base=Object.assign({},typeof item==="object"?item:{},rec||{});
+ const title=base.title||(pth.split("/").pop()||"Archivo local").replace(/\.[^.]+$/,"");
+ const catIdx=matchCatalogByLocal({path:pth,title,artist:base.artist||""});
+ const catT=catIdx!=null?T[catIdx]:null;
+ const bpm=base.bpm?+base.bpm:(catT&&catT[5]?+catT[5]:null);
+ const key=base.key||(catT&&catT[7]?catT[7]:"");
+ const energy=base.energy!=null?base.energy:(catT&&catT[8]!=null?catT[8]:null);
+ return{
+  local:true,
+  path:pth,
+  id:base.id||pth,
+  title,
+  artist:base.artist||"",
+  album:base.album||"Archivo local",
+  bpm,key,energy,
+  dur:base.dur||(catT?catT[4]:null)||0,
+  catIdx
+ };
+}
+function seedFromCur(){
+ if(typeof cur==="number"&&cur>=0&&cur<T.length)return cur;
+ if(isLocalItem(cur))return makeLocalSeed(cur);
+ return null;
+}
+function bpmOnlyScore(b1,b2){
+ if(!b1||!b2)return{score:0,tag:"",ok:false};
+ const cands=[{eff:b2,mult:""},{eff:b2*2,mult:"×2"},{eff:b2/2,mult:"½"}];
+ let best=null;
+ for(const c of cands){
+  const pct=Math.abs(c.eff-b1)/b1*100;
+  const pen=c.mult?6:0;
+  let pts=0;
+  if(pct<=2)pts=Math.round(100-pct*2);
+  else if(pct<=4)pts=Math.round(95-(pct-2)*3.5);
+  else if(pct<=6)pts=Math.round(87-(pct-4)*4.5);
+  else if(pct<=8)pts=Math.round(77-(pct-6)*4.5);
+  else if(pct<=12)pts=Math.round(67-(pct-8)*3.8);
+  pts=Math.max(0,pts-pen);
+  if(!best||pts>best.pts)best={pts,pct,diff:Math.round(c.eff-b1),mult:c.mult};
+ }
+ const sign=best.diff>0?"+":"";
+ const tag=best.mult?best.mult+" BPM":(best.diff===0?"mismo BPM":sign+best.diff+" BPM");
+ return{score:Math.min(100,best.pts),tag,ok:best.pct<=8};
+}
+function mixScoreSeed(seed,i2,dir){
+ if(typeof seed==="number")return mixScore(seed,i2,dir);
+ if(!isLocalSeed(seed))return{score:0,reason:"",pass:false,harm:false,bpmOk:false};
+ const t2=T[i2];
+ const b1=seed.bpm?+seed.bpm:null,k1=seed.key||"",e1=seed.energy??null;
+ if(!b1&&!k1)return{score:0,reason:"",pass:false,harm:false,bpmOk:false};
+ if(b1&&!k1){
+  const bs=bpmOnlyScore(b1,t2[5]);
+  let pass=bs.score>=45,score=bs.score;
+  const e2=t2[8];
+  if(e1!=null&&e2!=null){
+   const de=e2-e1;
+   if(dir==="same"&&Math.abs(de)>2)pass=false;
+   else if(dir==="up"&&(de<0||de>4))pass=false;
+   else if(dir==="down"&&(de>0||de<-4))pass=false;
+  }else if(e2!=null){
+   if(dir==="up"&&e2>=7)score=Math.min(100,score+2);
+   else if(dir==="down"&&e2<=4)score=Math.min(100,score+2);
+  }
+  return{score,reason:"Compatibilidad por BPM · "+bs.tag,pass,harm:false,bpmOk:bs.ok};
+ }
+ const cs=camelotScore(k1,t2[7]);
+ const bs=bpmCompat(b1,t2[5]);
+ const e2=t2[8];
+ let ePts=10,pass=true;
+ if(e1!=null&&e2!=null){
+  const de=e2-e1;
+  if(dir==="same"){if(Math.abs(de)>2)pass=false;ePts=Math.abs(de)<=1?15:9}
+  else if(dir==="up"){if(de<0||de>4)pass=false;ePts=de>=1&&de<=3?15:(de===0?5:9)}
+  else if(dir==="down"){if(de>0||de<-4)pass=false;ePts=de<=-1&&de>=-3?15:(de===0?5:9)}
+  else ePts=Math.abs(de)<=1?15:(Math.abs(de)<=2?12:(Math.abs(de)<=3?8:4));
+ }
+ const score=Math.min(100,Math.max(0,Math.round(cs.pts+bs.pts+ePts)));
+ const reason=[cs.tag,bs.tag||(b1?"":"BPM N/D")].filter(Boolean).join(" · ");
+ return{score,reason,pass,harm:cs.harm,bpmOk:bs.ok};
+}
+function getMixMatches(seed,dir,genre,limit){
  const out=[];
  for(let i=0;i<T.length;i++){
-  if(i===seedIdx)continue;
+  if(i===seed||(isLocalSeed(seed)&&seed.catIdx===i))continue;
   if(genre&&genre!=="Todos"&&A[T[i][0]].g!==genre)continue;
-  const r=mixScore(seedIdx,i,dir||"all");
+  const r=mixScoreSeed(seed,i,dir||"all");
   if(!r.pass)continue;
   if(r.score<45)continue;
   out.push({i,score:r.score,reason:r.reason});
  }
  out.sort((a,b)=>b.score-a.score||a.i-b.i);
  return out.slice(0,limit||20);
+}
+async function estimateLocalBpm(blob){
+ const AC=window.AudioContext||window.webkitAudioContext;
+ if(!AC||!blob)return null;
+ const ctx=new AC();
+ try{
+  const ab=await blob.arrayBuffer();
+  const buf=await ctx.decodeAudioData(ab.slice(0));
+  const sr=buf.sampleRate,ch=buf.getChannelData(0);
+  const start=buf.duration>45?Math.floor(sr*15):0;
+  const len=Math.min(ch.length-start,Math.floor(sr*30));
+  const hop=Math.max(256,Math.floor(sr/100));
+  const nFrames=Math.floor(len/hop);
+  if(nFrames<200)return null;
+  const env=new Float32Array(nFrames);
+  let prev=0;
+  for(let f=0;f<nFrames;f++){
+   let s=0,off=start+f*hop;
+   for(let j=0;j<hop;j+=4){const v=ch[off+j];s+=v*v}
+   const e=Math.sqrt(s/(hop/4));
+   env[f]=Math.max(0,e-prev);prev=e;
+  }
+  const fps=sr/hop;
+  const minLag=Math.floor(fps*60/180),maxLag=Math.ceil(fps*60/70);
+  let bestLag=minLag,bestCorr=-1;
+  for(let lag=minLag;lag<=maxLag;lag++){
+   let c=0;
+   for(let f=0;f<nFrames-lag;f++)c+=env[f]*env[f+lag];
+   if(c>bestCorr){bestCorr=c;bestLag=lag}
+  }
+  let bpm=Math.round(60*fps/bestLag);
+  while(bpm<75)bpm*=2;
+  while(bpm>175)bpm=Math.round(bpm/2);
+  return(bpm>=60&&bpm<=200)?bpm:null;
+ }finally{try{await ctx.close()}catch(_){}}
+}
+function saveLocalBpmOverride(seed,bpm){
+ if(!seed||!seed.path||!bpm)return;
+ const rec=resolveLocalRec(seed.path);
+ if(rec){
+  rec.bpm=bpm;
+  try{
+   const map=JSON.parse(localStorage.getItem("reproductor.bpm")||"{}");
+   map[rec.path+"|"+(rec.size||0)]=bpm;
+   localStorage.setItem("reproductor.bpm",JSON.stringify(map));
+  }catch(_){}
+ }
 }
 
 // Persistent DJ Sets
@@ -1333,6 +1508,7 @@ let dj={
  dir:"all", // "all" | "same" | "up" | "down"
  genre:"Todos",
  seedQ:"",
+ pickPl:"",
  setId:djSets[0].id,
  chapId:djSets[0].chapters[0]?djSets[0].chapters[0].id:null,
  chapAddOpen:{},
@@ -1370,13 +1546,20 @@ function addTrackToActiveChap(i){
  toast(`Añadido a «${c.name}»`);
 }
 function pickDefaultSeed(){
- if(typeof cur==="number"&&cur>=0&&cur<T.length)return cur;
+ const s=seedFromCur();
+ if(s!==null)return s;
  // Pick a solid mid-tempo House/Techno track with BPM+Key+Energy
  const idx=T.findIndex(t=>t[5]>=118&&t[5]<=132&&t[7]&&t[8]!=null);
  return idx>=0?idx:0;
 }
 function openMixFor(i){
  dj.seed=i;
+ dj.sub="mix";
+ dj.seedQ="";
+ setTab("dj");
+}
+function openMixForLocal(item){
+ dj.seed=makeLocalSeed(item);
  dj.sub="mix";
  dj.seedQ="";
  setTab("dj");
@@ -1470,9 +1653,29 @@ function searchTracksQuick(q,limit){
  }
  return out;
 }
+function searchSeedQuick(q,limit){
+ const w=norm(q.trim()).split(/\s+/).filter(Boolean);
+ if(!w.length)return[];
+ const max=limit||16,out=[];
+ let locCount=0;
+ for(const rec of localTracksByPath.values()){
+  const hay=norm((rec.title||"")+" "+(rec.artist||"")+" "+(rec.album||"")+" "+(rec.key||"")+" "+(rec.bpm||""));
+  if(w.every(x=>hay.includes(x))){
+   out.push({local:true,rec});
+   locCount++;
+   if(locCount>=6)break;
+  }
+ }
+ for(let i=0;i<T.length&&out.length<max;i++){
+  if(w.every(x=>SEARCH[i].includes(x)||(T[i][7]&&norm(T[i][7]).includes(x))||(T[i][5]&&String(T[i][5]).includes(x)))){
+   out.push({local:false,i});
+  }
+ }
+ return out;
+}
 
 function renderDj(){
- if(dj.seed==null||dj.seed<0||dj.seed>=T.length)dj.seed=pickDefaultSeed();
+ if(dj.seed==null||(!isLocalSeed(dj.seed)&&(typeof dj.seed!=="number"||dj.seed<0||dj.seed>=T.length)))dj.seed=pickDefaultSeed();
  const s=getCurSet(),activeCh=getCurChap();
  let h=`<div class="dj-bar">
   <div class="dj-subtabs">
@@ -1490,28 +1693,66 @@ function renderDj(){
 }
 
 function renderDjMix(){
- const i=dj.seed,t=T[i],a=A[t[0]];
- const matches=getMixMatches(i,dj.dir,dj.genre,20);
- const ddItems=dj.seedQ.trim()?searchTracksQuick(dj.seedQ,16):[];
+ const isLoc=isLocalSeed(dj.seed);
+ const i=isLoc?null:dj.seed;
+ const t=isLoc?null:T[i],a=isLoc?null:A[t[0]];
+ const seedTitle=isLoc?dj.seed.title:t[2];
+ const seedSub=isLoc?([dj.seed.artist,dj.seed.album&&dj.seed.album!=="Sueltos"?dj.seed.album:""].filter(Boolean).join(" · ")||"Archivo local"):(artist(i)+" · "+a.t+" · "+a.g);
+ const seedBpm=isLoc?dj.seed.bpm:t[5];
+ const seedKey=isLoc?dj.seed.key:t[7];
+ const seedEn=isLoc?dj.seed.energy:t[8];
+ const seedDur=isLoc?dj.seed.dur:t[4];
+ const locRec=isLoc?resolveLocalRec(dj.seed.path):null;
+ const locPlayable=isLoc?!!(locRec&&(locRec.blob||locRec.file)):true;
+ const matches=getMixMatches(dj.seed,dj.dir,dj.genre,20);
+ const ddItems=dj.seedQ.trim()?searchSeedQuick(dj.seedQ,16):[];
+ const hasAnyPl=pls.length>0||localPls.length>0;
+ let plOpts=`<option value="">📋 ${hasAnyPl?"Elegir tema desde una playlist…":"Sin playlists creadas todavía"}</option>`;
+ for(const p of pls)plOpts+=`<option value="pl:${esc(p.id)}" ${dj.pickPl==="pl:"+p.id?"selected":""}>${esc(p.name)} (${plTracks(p).length})</option>`;
+ for(const lp of localPls)plOpts+=`<option value="local:${esc(lp.id)}" ${dj.pickPl==="local:"+lp.id?"selected":""}>${esc(lp.name)} [Local] (${(lp.tracks||[]).length})</option>`;
+ let plTrackSelHtml="";
+ if(dj.pickPl){
+  if(dj.pickPl.startsWith("pl:")){
+   const p=plGet(dj.pickPl.slice(3));
+   if(p){
+    const ids=plTracks(p);
+    plTrackSelHtml=`<select id="djPlTrackSel" class="dj-sel" aria-label="Elegir tema de la playlist"><option value="">${ids.length?"Elige un tema de «"+esc(p.name)+"»…":"Esta playlist está vacía"}</option>${ids.map(idx=>`<option value="cat:${idx}">${esc(T[idx][2])}${artist(idx)?" — "+esc(artist(idx)):""}${T[idx][5]?" ("+T[idx][5]+" BPM)":""}</option>`).join("")}</select>`;
+   }
+  }else if(dj.pickPl.startsWith("local:")){
+   const lp=localPlGetBySel(dj.pickPl);
+   if(lp){
+    const ents=localPlEntriesOrdered(lp);
+    plTrackSelHtml=`<select id="djPlTrackSel" class="dj-sel" aria-label="Elegir tema de la playlist local"><option value="">${ents.length?"Elige un tema de «"+esc(lp.name)+"»…":"Esta playlist local está vacía"}</option>${ents.map(e=>{const r=e.rec;const tt=r?r.title:(e.path.split("/").pop()||e.path);const ar=r&&r.artist?" — "+r.artist:"";const bp=r&&r.bpm?" ("+r.bpm+" BPM)":"";return `<option value="loc:${esc(e.path)}">${esc(tt+ar+bp)}</option>`}).join("")}</select>`;
+   }
+  }
+ }
  let h=`<div class="dj-card">
   <div class="dj-search-wrap">
    <div class="dj-search-row">
-    <input type="search" id="djSeedSearch" value="${esc(dj.seedQ)}" placeholder="Buscar tema base (título, artista, BPM o tonalidad ej. 8A)…" autocomplete="off">
-    <button type="button" class="sm" data-dja="usecur" ${typeof cur==="number"&&cur>=0?"":"disabled"}>🎵 Usar tema sonando</button>
+    <input type="search" id="djSeedSearch" value="${esc(dj.seedQ)}" placeholder="Buscar tema base (catálogo o local: título, artista, álbum, BPM, 8A)…" autocomplete="off">
+    <button type="button" class="sm" id="djUseCur" data-dja="usecur" ${hasCurTrack()?"":"disabled"}>🎵 Usar tema sonando</button>
     <button type="button" class="sm" data-dja="rnd">🎲 Al azar</button>
    </div>
-   ${ddItems.length?`<div class="dj-dd" id="djSeedDd">${ddItems.map(idx=>`<div class="dj-dd-item" data-pickseed="${idx}"><div class="tt"><b>${esc(T[idx][2])}</b><span>${esc(artist(idx))} · ${esc(A[T[idx][0]].t)}</span></div><div class="meta">${T[idx][5]?`<span class="bpm">${T[idx][5]} BPM</span>`:""}${keyBadge(T[idx][7])}${energyBadge(T[idx][8])}</div></div>`).join("")}</div>`:""}
+   ${ddItems.length?`<div class="dj-dd" id="djSeedDd">${ddItems.map(it=>it.local
+    ?`<div class="dj-dd-item" data-picklocal="${esc(it.rec.path)}"><div class="tt"><b>${esc(it.rec.title)} <span class="loc-pill">Local</span></b><span>${esc([it.rec.artist,it.rec.album&&it.rec.album!=="Sueltos"?it.rec.album:""].filter(Boolean).join(" · ")||"Archivo local")}</span></div><div class="meta">${it.rec.bpm?`<span class="bpm">${it.rec.bpm} BPM</span>`:""}${keyBadge(it.rec.key)}</div></div>`
+    :`<div class="dj-dd-item" data-pickseed="${it.i}"><div class="tt"><b>${esc(T[it.i][2])}</b><span>${esc(artist(it.i))} · ${esc(A[T[it.i][0]].t)}</span></div><div class="meta">${T[it.i][5]?`<span class="bpm">${T[it.i][5]} BPM</span>`:""}${keyBadge(T[it.i][7])}${energyBadge(T[it.i][8])}</div></div>`
+   ).join("")}</div>`:""}
+   <div class="dj-pl-row">
+    <select id="djPlSel" class="dj-sel" aria-label="Elegir desde una playlist" ${hasAnyPl?"":"disabled"}>${plOpts}</select>
+    ${plTrackSelHtml}
+   </div>
   </div>
   <div class="dj-seed">
-   <img src="${cover(t[0])}" alt="">
+   <img src="${isLoc?"icon-192.png":cover(t[0])}" alt="">
    <div class="dj-seed-info">
-    <b>${esc(t[2])}</b>
-    <span>${esc(artist(i))} · ${esc(a.t)} · ${esc(a.g)}</span>
-    <div>${t[5]?`<span class="bpm">${t[5]} BPM</span>`:""}${keyBadge(t[7])}${energyBadge(t[8])}<span class="note" style="margin-left:4px">${fmt(t[4])}</span></div>
+    <b>${esc(seedTitle)}${isLoc?' <span class="loc-pill">Local</span>':""}</b>
+    <span>${esc(seedSub)}</span>
+    <div>${seedBpm?`<span class="bpm">${seedBpm} BPM</span>`:""}${keyBadge(seedKey)}${energyBadge(seedEn)}${seedDur?`<span class="note" style="margin-left:4px">${fmt(seedDur)}</span>`:""}</div>
+    ${isLoc&&(!seedBpm||!seedKey)?`<div class="dj-bpm-edit"><input type="number" id="djLocalBpm" min="40" max="220" step="1" value="${seedBpm||""}" placeholder="BPM (ej. 124)" aria-label="BPM manual"><button type="button" class="sm" data-dja="setbpm">Aplicar BPM</button>${locPlayable?'<button type="button" class="sm" data-dja="detectbpm">🔍 Detectar BPM</button>':""}</div>`:""}
    </div>
    <div class="dj-seed-act">
-    <button type="button" class="pri sm" data-dja="playseed">▶ Escuchar</button>
-    <button type="button" class="sm" data-dja="addseed">＋ Al capítulo</button>
+    <button type="button" class="pri sm" data-dja="playseed" ${locPlayable?"":"disabled"}>▶ Escuchar</button>
+    ${(!isLoc||dj.seed.catIdx!=null)?'<button type="button" class="sm" data-dja="addseed">＋ Al capítulo</button>':""}
    </div>
   </div>
  </div>
@@ -1519,11 +1760,16 @@ function renderDjMix(){
   <span class="note" style="margin:0 4px 0 0">Energía:</span>
   ${[["all","Todas"],["same","Mantener (=)"],["up","Subir (↑)"],["down","Bajar (↓)"]].map(([k,l])=>`<button type="button" data-djdir="${k}" class="${dj.dir===k?"on":""}">${l}</button>`).join("")}
   <select id="djMixGenre" class="dj-sel" aria-label="Filtrar género">${["Todos",...GENRES].map(g=>`<option value="${g}" ${dj.genre===g?"selected":""}>${g==="Todos"?"Todos los géneros":g}</option>`).join("")}</select>
- </div>
- <p class="note">Top ${matches.length} temas compatibles para mezclar con «${esc(t[2])}» por tonalidad Camelot, BPM y energía. Pulsa <b>🔗</b> para encadenar el siguiente tema de tu sesión.</p>`;
- if(!matches.length){
-  h+=`<p class="empty">No hay coincidencias con este filtro. Prueba cambiando la dirección de energía a «Todas» o el género a «Todos».</p>`;
+ </div>`;
+ if(isLoc&&!seedBpm&&!seedKey){
+  h+=`<p class="empty">Este archivo local aún no tiene BPM ni tonalidad detectados. Escribe su BPM arriba (o pulsa <b>🔍 Detectar BPM</b>) para ver al instante los temas compatibles del catálogo.</p>`;
  }else{
+  const modeNote=(isLoc&&!seedKey)?`<b>Compatibilidad por BPM</b>: Top ${matches.length} temas del catálogo compatibles con «${esc(seedTitle)}» (${seedBpm} BPM).`:
+   `Top ${matches.length} temas compatibles para mezclar con «${esc(seedTitle)}» por tonalidad Camelot, BPM y energía. Pulsa <b>🔗</b> para encadenar el siguiente tema de tu sesión.`;
+  h+=`<p class="note">${modeNote}</p>`;
+  if(!matches.length){
+   h+=`<p class="empty">No hay coincidencias con este filtro. Prueba cambiando la dirección de energía a «Todas» o el género a «Todos».</p>`;
+  }else{
   h+=`<div class="flatlist">${matches.map(m=>{
    const mt=T[m.i],ma=A[mt[0]];
    const pcls=m.score>=85?"":(m.score>=70?"mid":"lo");
@@ -1538,6 +1784,7 @@ function renderDjMix(){
     </div>
    </div>`;
   }).join("")}</div>`;
+  }
  }
  return h;
 }
@@ -1783,9 +2030,9 @@ function drawDjMap(){
   if(dj.mapGenre!=="Todos"&&A[t[0]].g!==dj.mapGenre)continue;
   let visible=true;
   if(dj.mapKey==="compat"){
-   if(refIdx!=null&&i!==refIdx){
-    const ms=mixScore(refIdx,i,"all");
-    visible=ms.harm&&ms.bpmOk;
+   if(refIdx!=null&&i!==refIdx&&!(isLocalSeed(refIdx)&&refIdx.catIdx===i)){
+    const ms=mixScoreSeed(refIdx,i,"all");
+    visible=isLocalSeed(refIdx)&&!refIdx.key?ms.bpmOk:(ms.harm&&ms.bpmOk);
    }
   }else if(dj.mapKey!=="all"){
    if(dj.mapKey.endsWith("A")||dj.mapKey.endsWith("B"))visible=t[7]===dj.mapKey;
@@ -1853,6 +2100,16 @@ function bindDjDynamic(){
    },140);
   };
  }
+ const plSel=$("#djPlSel");
+ if(plSel)plSel.onchange=e=>{dj.pickPl=e.target.value;renderDj()};
+ const plTrSel=$("#djPlTrackSel");
+ if(plTrSel)plTrSel.onchange=e=>{
+  const v=e.target.value;if(!v)return;
+  if(v.startsWith("cat:")){dj.seed=+v.slice(4);dj.seedQ="";renderDj()}
+  else if(v.startsWith("loc:")){dj.seed=makeLocalSeed(v.slice(4));dj.seedQ="";renderDj()}
+ };
+ const lbpm=$("#djLocalBpm");
+ if(lbpm)lbpm.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();const b=Math.round(+lbpm.value);if(b>=40&&b<=220&&isLocalSeed(dj.seed)){dj.seed.bpm=b;saveLocalBpmOverride(dj.seed,b);renderDj()}else toast("Introduce un BPM entre 40 y 220")}};
  const setSel=$("#djSetSel");
  if(setSel)setSel.onchange=e=>{dj.setId=e.target.value;const s=getCurSet();dj.chapId=s.chapters[0].id;renderDj()};
  document.querySelectorAll(".djChapSearch").forEach(inp=>{
@@ -1915,15 +2172,46 @@ function handleDjClick(e){
  if(sub){dj.sub=sub.dataset.djsub;renderDj();return}
  const pick=e.target.closest("[data-pickseed]");
  if(pick){dj.seed=+pick.dataset.pickseed;dj.seedQ="";renderDj();return}
+ const pickLoc=e.target.closest("[data-picklocal]");
+ if(pickLoc){dj.seed=makeLocalSeed(pickLoc.dataset.picklocal);dj.seedQ="";renderDj();return}
  const ddir=e.target.closest("[data-djdir]");
  if(ddir){dj.dir=ddir.dataset.djdir;renderDj();return}
  const dja=e.target.closest("[data-dja]");
  if(dja){
   const a=dja.dataset.dja;
-  if(a==="usecur"&&typeof cur==="number"&&cur>=0){dj.seed=cur;dj.seedQ="";renderDj()}
+  if(a==="usecur"){
+   const s=seedFromCur();
+   if(s!==null){dj.seed=s;dj.seedQ="";renderDj()}
+   else toast("Reproduce primero cualquier tema para usarlo como base");
+  }
   if(a==="rnd"){dj.seed=Math.floor(Math.random()*T.length);dj.seedQ="";renderDj()}
-  if(a==="playseed"){playList([dj.seed],0)}
-  if(a==="addseed"){addTrackToActiveChap(dj.seed);renderDj()}
+  if(a==="playseed"){
+   if(isLocalSeed(dj.seed)){
+    const rec=resolveLocalRec(dj.seed.path);
+    if(rec&&(rec.blob||rec.file))playList([Object.assign({local:true},rec)],0);
+    else toast("No se encontró el archivo local en este dispositivo");
+   }else playList([dj.seed],0);
+  }
+  if(a==="addseed"){
+   const idx=isLocalSeed(dj.seed)?dj.seed.catIdx:dj.seed;
+   if(typeof idx==="number"&&idx>=0){addTrackToActiveChap(idx);renderDj()}
+  }
+  if(a==="setbpm"&&isLocalSeed(dj.seed)){
+   const inp=$("#djLocalBpm");
+   const b=inp?Math.round(+inp.value):0;
+   if(b>=40&&b<=220){dj.seed.bpm=b;saveLocalBpmOverride(dj.seed,b);renderDj();toast("BPM ajustado a "+b)}
+   else toast("Introduce un BPM entre 40 y 220");
+  }
+  if(a==="detectbpm"&&isLocalSeed(dj.seed)){
+   const rec=resolveLocalRec(dj.seed.path);
+   const blob=rec&&(rec.blob||rec.file);
+   if(!blob){toast("No se encontró el archivo de audio local");return}
+   dja.disabled=true;dja.textContent="Analizando…";
+   estimateLocalBpm(blob).then(b=>{
+    if(b&&isLocalSeed(dj.seed)){dj.seed.bpm=b;saveLocalBpmOverride(dj.seed,b);toast("BPM detectado: "+b);renderDj()}
+    else{toast("No se pudo detectar el BPM automáticamente; escríbelo manualmente");renderDj()}
+   }).catch(()=>{toast("No se pudo analizar el audio");renderDj()});
+  }
   return;
  }
  const mact=e.target.closest("[data-mact]");
@@ -2028,7 +2316,7 @@ function handleDjClick(e){
 }
 window.addEventListener("resize",()=>{if(st.tab==="dj"){if(dj.sub==="chap")drawDjCurve();if(dj.sub==="map")drawDjMap()}});
 
-function setTab(t){st.tab=t;$("#tabLib").classList.toggle("on",t==="lib");$("#tabArt").classList.toggle("on",t==="art");$("#tabPl").classList.toggle("on",t==="pl");$("#tabDj").classList.toggle("on",t==="dj");$("#expAll").style.display=$("#colAll").style.display=t==="lib"?"":"none";const qel=$("#q");if(qel)qel.placeholder=t==="art"?"Buscar artista…":"Buscar tema, artista o álbum…";if(t!=="art")st.artist=null;renderChips();render();$("#main").scrollTop=0;if(t==="pl")loadSavedSet().then(()=>{if(st.tab==="pl")renderPl()}).catch(e=>console.warn(e))}
+function setTab(t){st.tab=t;$("#tabLib").classList.toggle("on",t==="lib");$("#tabArt").classList.toggle("on",t==="art");$("#tabPl").classList.toggle("on",t==="pl");$("#tabDj").classList.toggle("on",t==="dj");$("#expAll").style.display=$("#colAll").style.display=t==="lib"?"":"none";const qel=$("#q");if(qel)qel.placeholder=t==="art"?"Buscar artista…":"Buscar tema, artista o álbum…";if(t!=="art")st.artist=null;renderChips();render();$("#main").scrollTop=0;if(t==="pl"||t==="dj")loadSavedSet().then(()=>{if(st.tab==="pl")renderPl();else if(st.tab==="dj"&&!(document.activeElement&&$("#view").contains(document.activeElement)))renderDj()}).catch(e=>console.warn(e))}
 $("#tabLib").onclick=()=>setTab("lib");
 $("#tabArt").onclick=()=>{if(st.tab==="art"&&st.artist){st.artist=null;render();$("#main").scrollTop=0}else setTab("art")};
 $("#tabPl").onclick=()=>setTab("pl");
