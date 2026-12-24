@@ -201,6 +201,12 @@ button.ic.saved,button.saved{color:var(--ok);border-color:#2a5a3a}
 .dj-ctr .n{color:var(--mute);text-align:right;font-size:13px}
 .dj-trans{display:inline-block;font-size:11px;padding:1px 6px;border-radius:8px;margin-left:6px;background:rgba(95,211,141,.14);color:var(--ok)}
 .dj-trans.warn{background:rgba(240,180,41,.15);color:#f7c95c}
+.dj-ctr .tt b{display:flex;flex-wrap:wrap;align-items:center;gap:6px;white-space:normal;overflow:visible}
+.dj-ctr .tt .dj-c-t{display:inline-block;width:auto;flex:0 1 auto;min-width:0;max-width:100%;color:var(--text);font-size:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dj-ctr .tt b>.loc-pill,.dj-ctr .tt b>.dj-trans{display:inline-flex;align-items:center;width:auto;flex:0 0 auto;margin-left:0;white-space:nowrap;overflow:visible}
+.dj-ctr .tt b>.loc-pill{color:#8fd6ff}
+.dj-ctr .tt b>.dj-trans{color:var(--ok)}
+.dj-ctr .tt b>.dj-trans.warn{color:#f7c95c}
 .dj-mv{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;height:34px;font-size:12px;padding:0 4px;max-width:96px}
 .dj-map-ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
 .dj-map-box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:12px;position:relative}
@@ -268,6 +274,15 @@ button.ic.saved,button.saved{color:var(--ok);border-color:#2a5a3a}
  #djMap{height:310px}
 
 }
+
+.dj-prog{height:8px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;overflow:hidden;margin:6px 0}
+.dj-prog>div{height:100%;width:0;background:#3db4f2;transition:width .2s}
+.dj-imp-prog.hide{display:none}
+.dj-noan{font-size:11px;color:var(--mute);border:1px dashed var(--line);border-radius:8px;padding:1px 6px;margin-right:4px}
+.dj-anbtn{font-size:12px;padding:2px 8px;min-height:26px}
+.dj-src-leg{display:inline-flex;gap:8px;margin-left:8px;color:var(--mute)}
+.dj-bpm-edit input[type=number]{font-size:16px}
+.dj-ctr .meta{display:flex;flex-wrap:wrap;gap:3px;align-items:center;justify-content:flex-end}
 </style>
 </head>
 <body>
@@ -628,7 +643,7 @@ function renderPl(){
   const miss=entries.length-okEntries.length;
   const sorted=st.plSort==="bpm-asc"||st.plSort==="bpm-desc";
   h+=`<div class="pl-head"><h2>${esc(lp.name)} <span class="loc-pill">Local</span></h2><span class="note">${entries.length} tema${entries.length===1?"":"s"}${tot?" · "+fmt(tot):""} · Compartida con Reproductor</span></div>
-  <div class="pl-head"><button type="button" class="pri" data-lpa="play" ${okEntries.length?"":"disabled"}>▶ Reproducir</button><label class="btnlab pri">＋ Añadir archivos<input type="file" id="plAddLocalFiles" multiple accept="audio/*,.mp3,.m4a,.aac,.wav,.flac,.ogg,.opus" class="hide"></label>${localPlCatalogMatch(lp).ids.length?`<button type="button" data-lpa="tochap" title="Importar esta playlist a Estudio DJ → Capítulos">🎧 A Capítulos</button>`:""}<button type="button" data-lpa="ren">✎ Renombrar</button><button type="button" data-lpa="del">🗑 Borrar</button></div>`;
+  <div class="pl-head"><button type="button" class="pri" data-lpa="play" ${okEntries.length?"":"disabled"}>▶ Reproducir</button><label class="btnlab pri">＋ Añadir archivos<input type="file" id="plAddLocalFiles" multiple accept="audio/*,.mp3,.m4a,.aac,.wav,.flac,.ogg,.opus" class="hide"></label>${(lp.tracks||[]).length?`<button type="button" data-lpa="tochap" title="Importar esta playlist a Estudio DJ → Capítulos">🎧 A Capítulos</button>`:""}${localPlPendingPaths(lp).length?`<button type="button" data-lpa="analyze" title="Analizar BPM, tonalidad y energía de los temas locales pendientes">⚡ Analizar pendientes (${localPlPendingPaths(lp).length})</button>`:""}<button type="button" data-lpa="ren">✎ Renombrar</button><button type="button" data-lpa="del">🗑 Borrar</button></div>`;
   if(entries.length){
    h+=`<div class="albsort" style="border:1px solid var(--line);border-radius:10px;margin-bottom:8px"><span>Orden:</span><button type="button" data-plsort="normal" class="${st.plSort==="normal"?"on":""}">Normal</button><button type="button" data-plsort="bpm-asc" class="${st.plSort==="bpm-asc"?"on":""}">BPM ↑</button><button type="button" data-plsort="bpm-desc" class="${st.plSort==="bpm-desc"?"on":""}">BPM ↓</button></div>`;
   }
@@ -681,6 +696,7 @@ $("#view").addEventListener("click",e=>{
    const a=lpa.dataset.lpa;
    if(a==="play"){const q=localPlPlayableOrdered(lp);if(q.length)playList(q,0)}
    if(a==="tochap"){openImportPlModal("local:"+lp.id);return}
+   if(a==="analyze"){openAnalyzeProgress(localPlPendingPaths(lp),"Analizar «"+lp.name+"»");return}
    if(a==="ren")ask("Nuevo nombre",lp.name,async n=>{lp.name=n;await saveLocalPlaylist(lp);renderPl()});
    if(a==="del")confirmBox(`¿Borrar la playlist local “${lp.name}”? Tus archivos de música no se tocan.`,async()=>{await deleteLocalPlaylist(lp.id);st.pl=null;save();renderPl()});
    return;
@@ -827,6 +843,7 @@ async function loadSavedSet(){
     energy:r.energy??null,
     dur:r.dur||repDur[dk]||null,
     size:r.size||(blob&&blob.size)||0,
+    lastModified:r.lastModified||0,
     ext:r.ext||((r.path.split(".").pop()||"").toUpperCase()),
     blob
    });
@@ -1351,27 +1368,454 @@ function matchCatalogByLocal(rec){
  }
  return cands[0];
 }
+// ===== Análisis DJ de temas locales (BPM, tonalidad Camelot, energía) =====
+const LOCAL_DJ_KEY="musicoteca.localDjMeta";
+const LOC_PREFIX="loc:";
+const isLocKey=k=>typeof k==="string"&&k.startsWith(LOC_PREFIX);
+const locKey=p=>LOC_PREFIX+p;
+const locPathOf=k=>String(k).slice(LOC_PREFIX.length);
+let localDjMeta={};
+try{localDjMeta=JSON.parse(localStorage.getItem(LOCAL_DJ_KEY)||"{}")||{}}catch(e){localDjMeta={}}
+function saveLocalDjMeta(){try{localStorage.setItem(LOCAL_DJ_KEY,JSON.stringify(localDjMeta))}catch(e){console.warn("No se pudo guardar el análisis local",e)}}
+const EREF={"f":[[-1.606,-1.4561,-1.4129,-1.3688,-1.3407,-1.3173,-1.2927,-1.2711,-1.2506,-1.232,-1.2189,-1.2009,-1.1812,-1.1643,-1.1441,-1.1269,-1.1131,-1.0934,-1.0798,-1.0671,-1.0553,-1.0373,-1.0264,-1.0142,-0.9952,-0.9784,-0.9644,-0.9535,-0.9465,-0.9382,-0.9263,-0.9193,-0.9147,-0.908,-0.901,-0.8986,-0.8919,-0.8855,-0.8751,-0.8702,-0.8671,-0.8631,-0.8575,-0.8537,-0.8474,-0.8414,-0.8379,-0.8315,-0.8279,-0.8244,-0.821,-0.818,-0.8159,-0.8125,-0.8075,-0.8023,-0.7991,-0.7951,-0.7899,-0.7852,-0.7802,-0.7741,-0.7685,-0.7636,-0.7589,-0.7537,-0.7499,-0.7449,-0.7409,-0.7345,-0.728,-0.722,-0.7169,-0.7091,-0.7023,-0.6954,-0.686,-0.6773,-0.6706,-0.6623,-0.6534,-0.6439,-0.6351,-0.6256,-0.6114,-0.5992,-0.5845,-0.5675,-0.5528,-0.5387,-0.5293,-0.5171,-0.5046,-0.4933,-0.4886,-0.4715,-0.4599,-0.448,-0.4351,-0.4111,-0.302],[0.1293,0.1671,0.1836,0.1934,0.2019,0.2055,0.2085,0.2114,0.2156,0.2194,0.2225,0.2256,0.2286,0.233,0.2354,0.2381,0.2406,0.2441,0.246,0.2481,0.2511,0.2533,0.2557,0.2582,0.26,0.2626,0.2644,0.2659,0.268,0.2696,0.272,0.274,0.2751,0.277,0.2784,0.2795,0.2807,0.2816,0.2831,0.2843,0.2852,0.2861,0.2873,0.2882,0.2896,0.2907,0.292,0.2933,0.2944,0.2957,0.2965,0.2974,0.2982,0.2988,0.3001,0.3009,0.3023,0.3032,0.3046,0.3057,0.3064,0.308,0.309,0.3102,0.311,0.3125,0.3135,0.3151,0.3165,0.3181,0.3196,0.3209,0.3228,0.3246,0.3254,0.3272,0.3292,0.331,0.3324,0.3346,0.3362,0.3377,0.3398,0.3416,0.3441,0.3468,0.3481,0.3507,0.3531,0.356,0.3588,0.3616,0.3652,0.3679,0.3704,0.376,0.3817,0.3887,0.3996,0.4131,0.4736],[0.0096,0.116,0.1535,0.1748,0.1882,0.1969,0.2055,0.2128,0.2197,0.2293,0.2386,0.2473,0.253,0.2579,0.263,0.2695,0.2721,0.2768,0.2803,0.2852,0.2889,0.2926,0.2965,0.2997,0.3025,0.3055,0.309,0.3107,0.314,0.3177,0.3204,0.3246,0.3279,0.3322,0.3359,0.3388,0.3424,0.3466,0.3519,0.3565,0.3599,0.3632,0.3663,0.3691,0.3732,0.3783,0.381,0.3841,0.3861,0.3878,0.3918,0.3957,0.3999,0.4026,0.4051,0.4086,0.4118,0.4163,0.4181,0.4212,0.4234,0.4268,0.4294,0.4327,0.4353,0.4382,0.4409,0.4439,0.4469,0.4506,0.4537,0.4567,0.4595,0.4639,0.4675,0.4705,0.4739,0.4794,0.4838,0.4887,0.4934,0.4996,0.5037,0.5063,0.5103,0.515,0.5176,0.523,0.5279,0.5337,0.5384,0.5434,0.5493,0.5562,0.563,0.5688,0.5811,0.5958,0.6155,0.6404,0.8583]],"c":[0.0091,0.0284,0.0506,0.0668,0.0813,0.0946,0.1074,0.1203,0.1271,0.1344,0.1443,0.1536,0.1647,0.1773,0.1881,0.2047,0.2188,0.2306,0.242,0.2563,0.2705,0.2828,0.2917,0.3026,0.3098,0.3198,0.3288,0.3338,0.3396,0.3507,0.3594,0.3668,0.3721,0.379,0.3867,0.3925,0.3962,0.4018,0.407,0.4115,0.4202,0.4261,0.4341,0.4423,0.4478,0.4579,0.4645,0.4715,0.4796,0.4836,0.4927,0.4996,0.5046,0.5119,0.5191,0.526,0.5331,0.5442,0.5511,0.556,0.5671,0.5708,0.5765,0.5865,0.5934,0.6035,0.6103,0.6202,0.6263,0.6331,0.6461,0.6535,0.6642,0.6776,0.689,0.7046,0.7125,0.7191,0.732,0.7411,0.7491,0.757,0.7696,0.7831,0.7948,0.8052,0.8168,0.8261,0.8347,0.8413,0.8542,0.8602,0.87,0.8832,0.8905,0.9032,0.9185,0.9356,0.9506,0.9661,0.9874]};
+function repBpmMap(){try{return JSON.parse(localStorage.getItem("reproductor.bpm")||"{}")||{}}catch(e){return {}}}
+function localMetaEntry(path,rec){
+ const m=localDjMeta[path];
+ if(!m)return null;
+ if(rec&&m.size&&rec.size&&m.size!==rec.size)return null;
+ if(rec&&m.lastModified&&rec.lastModified&&m.lastModified!==rec.lastModified)return null;
+ return m;
+}
+function localRecInfo(path){
+ const rec=resolveLocalRec(path);
+ const title=(rec&&rec.title)||(String(path||"").split("/").pop()||"Archivo local").replace(/\.[^.]+$/,"");
+ const artistL=(rec&&rec.artist)||"";
+ const catIdx=matchCatalogByLocal({path,title,artist:artistL});
+ return{rec,title,artist:artistL,catIdx};
+}
+// Metadata efectiva de un tema local: manual/Reproductor BPM > análisis guardado > registro > coincidencia de catálogo
+function localDjFields(path){
+ const {rec,title,artist:ar,catIdx}=localRecInfo(path);
+ const m=localMetaEntry(path,rec);
+ const cat=catIdx!=null?T[catIdx]:null;
+ const rb=repBpmMap();
+ const size=(rec&&rec.size)||(m&&m.size)||0;
+ let repB=+rb[path+"|"+size]||0;
+ if(!repB&&rec&&rec.path!==path)repB=+rb[rec.path+"|"+size]||0;
+ let bpm=null,bpmSrc="";
+ if(m&&m.src==="manual"&&m.bpm>0){bpm=+m.bpm;bpmSrc="manual"}
+ else if(repB>0){bpm=repB;bpmSrc="reproductor"}
+ else if(m&&m.bpm>0){bpm=+m.bpm;bpmSrc=m.src||"auto"}
+ else if(rec&&rec.bpm>0){bpm=+rec.bpm;bpmSrc="archivo"}
+ else if(cat&&cat[5]){bpm=+cat[5];bpmSrc="catalogo"}
+ const ck=k=>parseCam(k)?k:"";
+ let key=(m&&ck(m.key))||(rec&&ck(rec.key))||(cat&&cat[7])||"";
+ let energy=(m&&m.energy!=null)?m.energy:(rec&&rec.energy!=null?rec.energy:(cat&&cat[8]!=null?cat[8]:null));
+ const dur=(rec&&rec.dur)||(m&&m.dur)||(cat&&cat[4])||0;
+ return{rec,title,artist:ar,catIdx,bpm,bpmSrc,key,energy,dur,failed:!!(m&&m.failed),hasFile:!!(rec&&(rec.blob||rec.file)),
+  album:(rec&&rec.album)||"Archivo local",genre:(rec&&rec.genre)||""};
+}
+function djTrackInfo(k){
+ if(isLocKey(k)){
+  const path=locPathOf(k);
+  const f=localDjFields(path);
+  return{key:k,isLocal:true,idx:null,path,title:f.title,artist:f.artist,album:f.album,genre:f.genre,bpm:f.bpm,cam:f.key,energy:f.energy,dur:f.dur,
+   analyzed:!!(f.bpm&&f.key&&f.energy!=null),catIdx:f.catIdx,hasFile:f.hasFile,failed:f.failed,missing:!f.rec,bpmSrc:f.bpmSrc};
+ }
+ const i=TID.get(k);
+ if(i==null)return null;
+ const t=T[i];
+ return{key:k,isLocal:false,idx:i,path:null,title:t[2],artist:artist(i),album:A[t[0]].t,genre:A[t[0]].g,bpm:t[5]||null,cam:t[7]||"",energy:t[8]??null,dur:t[4]||0,analyzed:true,catIdx:i,hasFile:true,missing:false};
+}
+function chapInfos(ch){return (ch.tracks||[]).map((k,pos)=>({k,pos,info:djTrackInfo(k)}))}
+function chapKeysValid(ch){return (ch.tracks||[]).filter(k=>djTrackInfo(k))}
+function setAllKeys(s){const out=[];for(const c of s.chapters)for(const k of chapKeysValid(c))out.push(k);return out}
+function djPlayItem(k){
+ const inf=djTrackInfo(k);if(!inf)return null;
+ if(!inf.isLocal)return inf.idx;
+ const rec=resolveLocalRec(inf.path);
+ if(rec&&(rec.blob||rec.file))return Object.assign({local:true},rec,{path:rec.path});
+ if(inf.catIdx!=null)return inf.catIdx;
+ return null;
+}
+function djQueue(keys){return keys.map(djPlayItem).filter(x=>x!=null)}
+const isPlayingInfo=inf=>inf?(inf.isLocal?isCurLocal(inf.path):cur===inf.idx):false;
+function addLocalToChap(ch,path){
+ const k=locKey(path);
+ if(ch.tracks.includes(k))return false;
+ ch.tracks.push(k);return true;
+}
+function addLocalToActiveChap(path){
+ const c=getCurChap();
+ const ok=addLocalToChap(c,path);
+ saveDjSets();
+ toast(ok?`Añadido a «${c.name}»`:`Ya estaba en «${c.name}»`);
+}
+
+// --- Puntuación unificada (catálogo o local) ---
+function mixScoreInfo(a,b,dir){
+ if(!a||!b)return{score:0,reason:"",pass:false,harm:false,bpmOk:false};
+ if(!a.isLocal&&!b.isLocal)return mixScore(a.idx,b.idx,dir);
+ const b1=a.bpm?+a.bpm:null,k1=a.cam||"",e1=a.energy??null;
+ const b2=b.bpm?+b.bpm:null,k2=b.cam||"",e2=b.energy??null;
+ if(a.isLocal&&!b1&&!k1)return{score:0,reason:"Sin analizar",pass:false,harm:false,bpmOk:false};
+ if(b1&&!k1){
+  const bs=bpmOnlyScore(b1,b2);
+  return{score:bs.score,reason:"Compatibilidad por BPM · "+bs.tag,pass:bs.score>=45,harm:false,bpmOk:bs.ok};
+ }
+ const cs=camelotScore(k1,k2);
+ const bs=bpmCompat(b1,b2);
+ let ePts=10,pass=true;
+ if(e1!=null&&e2!=null){
+  const de=e2-e1;
+  if(dir==="same"){if(Math.abs(de)>2)pass=false;ePts=Math.abs(de)<=1?15:9}
+  else if(dir==="up"){if(de<0||de>4)pass=false;ePts=de>=1&&de<=3?15:(de===0?5:9)}
+  else if(dir==="down"){if(de>0||de<-4)pass=false;ePts=de<=-1&&de>=-3?15:(de===0?5:9)}
+  else ePts=Math.abs(de)<=1?15:(Math.abs(de)<=2?12:(Math.abs(de)<=3?8:4));
+ }
+ const score=Math.min(100,Math.max(0,Math.round(cs.pts+bs.pts+ePts)));
+ const reason=[cs.tag,bs.tag].filter(Boolean).join(" · ");
+ return{score,reason,pass,harm:cs.harm,bpmOk:bs.ok};
+}
+function transScoreInfo(a,b){
+ const r=mixScoreInfo(a,b,"all");
+ const e1=a&&a.energy,e2=b&&b.energy;
+ const eSmooth=(e1!=null&&e2!=null)?Math.max(0,10-Math.abs(e2-e1)*3):5;
+ return r.score+eSmooth;
+}
+
+// --- DSP ---
+function fftRadix2(re,im){
+ const n=re.length;
+ for(let i=1,j=0;i<n;i++){
+  let bit=n>>1;
+  for(;j&bit;bit>>=1)j^=bit;
+  j^=bit;
+  if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}
+ }
+ for(let len=2;len<=n;len<<=1){
+  const ang=-2*Math.PI/len,wl=Math.cos(ang),wi0=Math.sin(ang);
+  for(let i=0;i<n;i+=len){
+   let wr=1,wi=0;
+   for(let j=0;j<len/2;j++){
+    const a=i+j,b=a+len/2;
+    const vr=re[b]*wr-im[b]*wi,vi=re[b]*wi+im[b]*wr;
+    const ur=re[a],ui=im[a];
+    re[a]=ur+vr;im[a]=ui+vi;re[b]=ur-vr;im[b]=ui-vi;
+    const nw=wr*wl-wi*wi0;wi=wr*wi0+wi*wl;wr=nw;
+   }
+  }
+ }
+}
+const DJ_SR=22050;
+function hannWin(n){const w=new Float32Array(n);for(let i=0;i<n;i++)w[i]=0.5-0.5*Math.cos(2*Math.PI*i/(n-1));return w}
+let _chromaFB=null;
+function chromaFB(){
+ if(_chromaFB)return _chromaFB;
+ const N=4096,bins=N/2+1,fb=[];for(let c=0;c<12;c++)fb.push(new Float32Array(bins));
+ for(let b=0;b<bins;b++){
+  const f=b*DJ_SR/N;
+  if(f>=65&&f<=4200){
+   const midi=69+12*Math.log2(f/440),pc=((midi%12)+12)%12;
+   const reg=Math.exp(-0.5*Math.pow(Math.log2(f/440)/2,2));
+   for(let c=0;c<12;c++){
+    let d=Math.abs(pc-c);d=Math.min(d,12-d);
+    if(d<0.75)fb[c][b]+=Math.exp(-0.5*Math.pow(d/0.28,2))*reg;
+   }
+  }
+ }
+ _chromaFB=fb;return fb;
+}
+const KS_MAJOR=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88];
+const KS_MINOR=[6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
+const CAMELOT_MAJOR=["8B","3B","10B","5B","12B","7B","2B","9B","4B","11B","6B","1B"];
+const CAMELOT_MINOR=["5A","12A","7A","2A","9A","4A","11A","6A","1A","8A","3A","10A"];
+function normVec(v){const m=v.reduce((s,x)=>s+x,0)/v.length;const c=v.map(x=>x-m);const n=Math.sqrt(c.reduce((s,x)=>s+x*x,0));return n>1e-12?c.map(x=>x/n):c}
+function detectCamelot(y){
+ const N=4096,H=2048;
+ const nf=1+Math.floor((y.length-N)/H);
+ if(nf<4)return"";
+ const win=hannWin(N),fb=chromaFB(),bins=N/2+1;
+ const avg=new Float64Array(bins);
+ const re=new Float64Array(N),im=new Float64Array(N);
+ for(let fr=0;fr<nf;fr++){
+  const off=fr*H;
+  for(let j=0;j<N;j++){re[j]=y[off+j]*win[j];im[j]=0}
+  fftRadix2(re,im);
+  for(let b=0;b<bins;b++)avg[b]+=Math.log1p(5*Math.sqrt(re[b]*re[b]+im[b]*im[b]));
+ }
+ const chroma=new Array(12).fill(0);
+ for(let c=0;c<12;c++){let s=0;for(let b=0;b<bins;b++)s+=fb[c][b]*avg[b]/nf;chroma[c]=s}
+ if(chroma.reduce((s,x)=>s+x,0)<1e-6)return"";
+ const cn=normVec(chroma);
+ let best=-2,bk="";
+ for(let i=0;i<12;i++){
+  const tm=normVec(KS_MAJOR.map((_,j)=>KS_MAJOR[(j-i+12)%12]));
+  const tn=normVec(KS_MINOR.map((_,j)=>KS_MINOR[(j-i+12)%12]));
+  let sm=0,sn=0;for(let j=0;j<12;j++){sm+=tm[j]*cn[j];sn+=tn[j]*cn[j]}
+  if(sm>best){best=sm;bk=CAMELOT_MAJOR[i]}
+  if(sn>best){best=sn;bk=CAMELOT_MINOR[i]}
+ }
+ return bk;
+}
+function pctOf(v,tab){
+ if(v<=tab[0])return 0;
+ const last=tab.length-1;
+ if(v>=tab[last])return 1;
+ let lo=0,hi=last;
+ while(hi-lo>1){const m=(lo+hi)>>1;if(tab[m]<=v)lo=m;else hi=m}
+ const a=tab[lo],b=tab[hi];
+ return (lo+(b>a?(v-a)/(b-a):0))/last;
+}
+function energyFromRaw(rmsLog,onset,flux){
+ const comp=0.4*pctOf(rmsLog,EREF.f[0])+0.4*pctOf(onset,EREF.f[1])+0.2*pctOf(flux,EREF.f[2]);
+ const r=pctOf(comp,EREF.c);
+ return Math.min(10,Math.max(1,Math.floor(r*10)+1));
+}
+function energyRaw(y){
+ const N=1024,H=512,bins=N/2+1;
+ const nf=1+Math.floor((y.length-N)/H);
+ if(nf<20)return null;
+ let ss=0;for(let i=0;i<y.length;i++)ss+=y[i]*y[i];
+ const rms=Math.sqrt(ss/y.length);
+ if(rms<1e-4)return null;
+ const win=hannWin(N),re=new Float64Array(N),im=new Float64Array(N);
+ let prev=null,sLow=0,sMid=0,sHi=0;const fluxT=new Float64Array(nf);
+ let cnt=0;
+ for(let fr=0;fr<nf;fr++){
+  const off=fr*H;
+  for(let j=0;j<N;j++){re[j]=y[off+j]*win[j];im[j]=0}
+  fftRadix2(re,im);
+  const L=new Float64Array(bins);
+  for(let b=0;b<bins;b++)L[b]=Math.log1p(10*Math.sqrt(re[b]*re[b]+im[b]*im[b]));
+  if(prev){
+   let a=0,m=0,h=0,all=0;
+   for(let b=0;b<bins;b++){
+    const d=Math.max(0,L[b]-prev[b]);
+    if(b>=1&&b<24)a+=d;
+    if(b>=24&&b<140)m+=d;
+    if(b>=140&&b<420)h+=d;
+    all+=d;
+   }
+   sLow+=a/23;sMid+=m/116;sHi+=h/280;fluxT[fr]=all/bins;cnt++;
+  }
+  prev=L;
+ }
+ if(!cnt)return null;
+ const onset=0.55*(sLow/cnt)+0.45*(sMid/cnt);
+ let mu=0;for(let f=1;f<nf;f++)mu+=fluxT[f];mu/=cnt;
+ let va=0;for(let f=1;f<nf;f++)va+=(fluxT[f]-mu)*(fluxT[f]-mu);
+ const flux=sHi/cnt+0.5*Math.sqrt(va/cnt);
+ return[Math.log10(Math.max(rms,1e-5)),onset,flux];
+}
+// BPM: mismo método que analyze_bpm.py del catálogo (flujo espectral por bandas + autocorrelación con peine y prior de tempo)
+function detectBpmPcm(y,sr){
+ let x=y;
+ if(Math.abs(sr-11025)<1){}
+ else if(Math.abs(sr-22050)<1){const n=Math.floor(y.length/2);x=new Float32Array(n);for(let i=0;i<n;i++)x[i]=0.5*(y[2*i]+y[2*i+1]);sr=11025}
+ else{const ratio=sr/11025,n=Math.floor(y.length/ratio);x=new Float32Array(n);for(let i=0;i<n;i++){const a=Math.floor(i*ratio),b=Math.min(y.length,Math.floor((i+1)*ratio));let s=0,c=0;for(let j=a;j<Math.max(b,a+1)&&j<y.length;j++){s+=y[j];c++}x[i]=c?s/c:0}sr=11025}
+ const N=512,HOP=128,bins=N/2+1;
+ const nF=1+Math.floor((x.length-N)/HOP);
+ if(nF<200)return null;
+ const win=hannWin(N),re=new Float64Array(N),im=new Float64Array(N);
+ const bL=new Float64Array(nF),bM=new Float64Array(nF),bH=new Float64Array(nF);
+ let prev=null;
+ for(let f=0;f<nF;f++){
+  const off=f*HOP;
+  for(let j=0;j<N;j++){re[j]=x[off+j]*win[j];im[j]=0}
+  fftRadix2(re,im);
+  const L=new Float64Array(bins);
+  for(let b=0;b<bins;b++)L[b]=Math.log1p(10*Math.sqrt(re[b]*re[b]+im[b]*im[b]));
+  if(prev){
+   let a=0,m=0,h=0;
+   for(let b=1;b<12;b++)a+=Math.max(0,L[b]-prev[b]);
+   for(let b=12;b<60;b++)m+=Math.max(0,L[b]-prev[b]);
+   for(let b=60;b<200;b++)h+=Math.max(0,L[b]-prev[b]);
+   bL[f]=a/11;bM[f]=m/48;bH[f]=h/140;
+  }
+  prev=L;
+ }
+ const normA=v=>{let mu=0;for(let i=0;i<v.length;i++)mu+=v[i];mu/=v.length;let va=0;for(let i=0;i<v.length;i++)va+=(v[i]-mu)*(v[i]-mu);const sd=Math.sqrt(va/v.length);const o=new Float64Array(v.length);for(let i=0;i<v.length;i++)o[i]=sd>1e-8?v[i]/sd:v[i];return o};
+ const nL=normA(bL),nM=normA(bM),nH=normA(bH);
+ let env=new Float64Array(nF);
+ for(let f=0;f<nF;f++)env[f]=1.6*nL[f]+nM[f]+0.7*nH[f];
+ const k=25,half=12;
+ const lm=new Float64Array(nF);
+ for(let f=0;f<nF;f++){let s=0;for(let j=-half;j<=half;j++){const q=f+j;s+=(q>=0&&q<nF)?env[q]:0}lm[f]=s/k} // numpy convolve same con núcleo impar
+ let mx=0;
+ for(let f=0;f<nF;f++){env[f]=Math.max(0,env[f]-lm[f]);if(env[f]>mx)mx=env[f]}
+ if(mx<1e-6)return null;
+ let mu=0;for(let f=0;f<nF;f++)mu+=env[f];mu/=nF;
+ for(let f=0;f<nF;f++)env[f]-=mu;
+ let nfft=1;while(nfft<2*nF-1)nfft<<=1;
+ const fr=new Float64Array(nfft),fi=new Float64Array(nfft);
+ fr.set(env);
+ fftRadix2(fr,fi);
+ for(let i=0;i<nfft;i++){fr[i]=fr[i]*fr[i]+fi[i]*fi[i];fi[i]=0}
+ // inversa = conjugado(FFT(conj))/n ; espectro real => FFT directa / n
+ fftRadix2(fr,fi);
+ const acf=new Float64Array(nF);
+ const a0=fr[0]/nfft;
+ if(a0<=0)return null;
+ for(let i=0;i<nF;i++)acf[i]=(fr[i]/nfft)/a0;
+ const fps=sr/HOP;
+ const interp=l=>{if(!(l>=1&&l<nF-1))return 0;const i0=Math.floor(l),fr2=l-i0;return acf[i0]*(1-fr2)+acf[i0+1]*fr2};
+ let best=-Infinity,bestBpm=null;
+ for(let bpm=40;bpm<=200.0001;bpm+=0.5){
+  const lag=fps*60/bpm;
+  const sc=interp(lag)+0.75*interp(2*lag)+0.45*interp(4*lag)+0.25*interp(0.5*lag);
+  const prior=Math.exp(-0.5*Math.pow(Math.log2(bpm/126)/0.34,2));
+  const w=sc*(0.65+0.35*prior);
+  if(w>best){best=w;bestBpm=bpm}
+ }
+ if(bestBpm==null)return null;
+ const r=Math.round(bestBpm);
+ return r>=40&&r<=200?r:null;
+}
+function resampleMono(buf,targetSr){
+ const n=buf.length,sr=buf.sampleRate,nch=buf.numberOfChannels;
+ const mono=new Float32Array(n);
+ for(let c=0;c<nch;c++){const d=buf.getChannelData(c);for(let i=0;i<n;i++)mono[i]+=d[i]/nch}
+ if(Math.abs(sr-targetSr)<1)return mono;
+ const ratio=sr/targetSr,outLen=Math.floor(n/ratio);
+ const out=new Float32Array(outLen);
+ // filtro paso bajo simple (media móvil) antes de diezmar
+ const k=Math.max(1,Math.round(ratio));
+ for(let i=0;i<outLen;i++){
+  const pos=i*ratio,i0=Math.floor(pos),fr=pos-i0;
+  if(k<=1){out[i]=(mono[i0]||0)*(1-fr)+(mono[Math.min(n-1,i0+1)]||0)*fr;continue}
+  let s=0,c=0;const a=Math.max(0,i0-k),b=Math.min(n-1,i0+k);
+  for(let j=a;j<=b;j++){s+=mono[j];c++}
+  out[i]=s/c;
+ }
+ return out;
+}
+let _anChain=Promise.resolve();
+function serialAnalysis(fn){const run=_anChain.then(fn,fn);_anChain=run.catch(()=>{});return run}
+async function decodeBlob(blob){
+ const AC=window.AudioContext||window.webkitAudioContext;
+ if(!AC)throw new Error("Sin Web Audio");
+ let ctx;
+ try{ctx=new AC({sampleRate:DJ_SR})}catch(e){ctx=new AC()}
+ try{
+  const ab=await blob.arrayBuffer();
+  const buf=await new Promise((res,rej)=>{
+   let p;
+   try{p=ctx.decodeAudioData(ab,res,rej)}catch(e){rej(e)}
+   if(p&&p.then)p.then(res,rej);
+  });
+  if(!buf)throw new Error("decode");
+  const mono=resampleMono(buf,DJ_SR);
+  return{mono,dur:buf.duration};
+ }finally{try{await ctx.close()}catch(_){}}
+}
+// Analiza un tema local (ruta o Blob). Devuelve {bpm,key,energy,dur} o lanza error.
+async function analyzeLocalAudio(pthOrBlob,opts){
+ opts=opts||{};
+ return serialAnalysis(async()=>{
+  let blob=pthOrBlob,path=null,rec=null;
+  if(typeof pthOrBlob==="string"){path=pthOrBlob;rec=resolveLocalRec(path);blob=rec&&(rec.blob||rec.file)}
+  else if(pthOrBlob&&pthOrBlob.path&&!(pthOrBlob instanceof Blob)){rec=pthOrBlob;path=rec.path;blob=rec.blob||rec.file}
+  if(!blob)throw new Error("nofile");
+  const {mono,dur}=await decodeBlob(blob);
+  if(mono.length<DJ_SR*2)throw new Error("short");
+  const win=Math.min(mono.length,DJ_SR*80);
+  const st=Math.max(0,Math.floor((mono.length-win)/2));
+  const seg=mono.subarray(st,st+win);
+  const bpm=detectBpmPcm(seg,DJ_SR);
+  const key=detectCamelot(seg);
+  const raw=energyRaw(seg);
+  const energy=raw?energyFromRaw(raw[0],raw[1],raw[2]):null;
+  return{bpm,key,energy,dur:Math.round(dur||0),raw};
+ });
+}
+function localNeedsAnalysis(path){
+ const f=localDjFields(path);
+ if(!f.rec)return false;
+ if(f.catIdx!=null)return false;
+ return !(f.bpm&&f.key&&f.energy!=null);
+}
+function localIsReady(path){const f=localDjFields(path);return !!(f.bpm&&f.key&&f.energy!=null)}
+// Analiza y guarda. force=true recalcula aunque haya datos (respeta BPM manual salvo forceBpm).
+async function analyzeAndStoreLocal(path,opts){
+ opts=opts||{};
+ const rec=resolveLocalRec(path);
+ const {catIdx}=localRecInfo(path);
+ const prev=localMetaEntry(path,rec)||{};
+ if(!opts.force&&catIdx!=null){
+  const t=T[catIdx];
+  const e=Object.assign({},prev,{bpm:prev.bpm||t[5]||null,key:prev.key||t[7]||"",energy:prev.energy!=null?prev.energy:(t[8]??null),dur:prev.dur||(rec&&rec.dur)||t[4]||0,size:(rec&&rec.size)||0,lastModified:(rec&&rec.lastModified)||0,ts:Date.now(),src:prev.src==="manual"?"manual":"catalogo"});
+  localDjMeta[path]=e;saveLocalDjMeta();
+  return{ok:true,fromCatalog:true};
+ }
+ try{
+  const r=await analyzeLocalAudio(path);
+  const f=localDjFields(path);
+  const keepBpm=(f.bpmSrc==="manual"||f.bpmSrc==="reproductor")&&f.bpm&&!(opts.forceBpm);
+  const e=Object.assign({},prev,{
+   bpm:keepBpm?prev.bpm||f.bpm:(r.bpm||prev.bpm||null),
+   key:r.key||prev.key||"",
+   energy:r.energy!=null?r.energy:(prev.energy??null),
+   dur:r.dur||(rec&&rec.dur)||prev.dur||0,
+   size:(rec&&rec.size)||0,lastModified:(rec&&rec.lastModified)||0,ts:Date.now(),
+   src:prev.src==="manual"?"manual":"auto",failed:false
+  });
+  localDjMeta[path]=e;saveLocalDjMeta();
+  if(r.bpm&&rec){
+   try{
+    const map=repBpmMap();const dk=rec.path+"|"+(rec.size||0);
+    if(!(map[dk]>0)){map[dk]=r.bpm;localStorage.setItem("reproductor.bpm",JSON.stringify(map))}
+   }catch(_){}
+   if(!(rec.bpm>0))rec.bpm=r.bpm;
+  }
+  if(rec&&!rec.dur&&r.dur)rec.dur=r.dur;
+  return{ok:true,res:r};
+ }catch(err){
+  const e=Object.assign({},prev,{failed:true,size:(rec&&rec.size)||0,lastModified:(rec&&rec.lastModified)||0,ts:Date.now(),src:prev.src||"auto"});
+  localDjMeta[path]=e;saveLocalDjMeta();
+  return{ok:false,error:String(err&&err.message||err)};
+ }
+}
+function saveManualLocalBpm(path,bpm){
+ const rec=resolveLocalRec(path);
+ const prev=localMetaEntry(path,rec)||{};
+ localDjMeta[path]=Object.assign({},prev,{bpm,src:"manual",size:(rec&&rec.size)||prev.size||0,lastModified:(rec&&rec.lastModified)||prev.lastModified||0,ts:Date.now()});
+ saveLocalDjMeta();
+}
+// Análisis por lotes con progreso y cancelación
+let localBatchBusy=false;
+async function analyzeLocalBatch(paths,onProg,isCancelled){
+ const todo=[...new Set(paths)];
+ let ok=0,fail=0,done=0,cancelled=false;
+ localBatchBusy=true;
+ try{
+  for(const p of todo){
+   if(isCancelled&&isCancelled()){cancelled=true;break}
+   const f=localDjFields(p);
+   if(onProg)onProg(done,todo.length,f.title);
+   const r=await analyzeAndStoreLocal(p,{force:false});
+   done++;
+   if(r.ok)ok++;else fail++;
+  }
+ }finally{localBatchBusy=false}
+ return{ok,fail,done,total:todo.length,cancelled};
+}
+
 function makeLocalSeed(item){
  if(!item)return null;
  const pth=typeof item==="string"?item:(item.path||"");
- const rec=pth?resolveLocalRec(pth):null;
- const base=Object.assign({},typeof item==="object"?item:{},rec||{});
- const title=base.title||(pth.split("/").pop()||"Archivo local").replace(/\.[^.]+$/,"");
- const catIdx=matchCatalogByLocal({path:pth,title,artist:base.artist||""});
- const catT=catIdx!=null?T[catIdx]:null;
- const bpm=base.bpm?+base.bpm:(catT&&catT[5]?+catT[5]:null);
- const key=base.key||(catT&&catT[7]?catT[7]:"");
- const energy=base.energy!=null?base.energy:(catT&&catT[8]!=null?catT[8]:null);
+ const f=localDjFields(pth);
+ const base=typeof item==="object"?item:{};
  return{
   local:true,
   path:pth,
-  id:base.id||pth,
-  title,
-  artist:base.artist||"",
-  album:base.album||"Archivo local",
-  bpm,key,energy,
-  dur:base.dur||(catT?catT[4]:null)||0,
-  catIdx
+  id:base.id||(f.rec&&f.rec.id)||pth,
+  title:f.title||base.title||"Archivo local",
+  artist:f.artist||base.artist||"",
+  album:f.album||base.album||"Archivo local",
+  bpm:f.bpm,key:f.key,energy:f.energy,
+  dur:f.dur||base.dur||0,
+  catIdx:f.catIdx
  };
 }
 function seedFromCur(){
@@ -1486,14 +1930,13 @@ async function estimateLocalBpm(blob){
 function saveLocalBpmOverride(seed,bpm){
  if(!seed||!seed.path||!bpm)return;
  const rec=resolveLocalRec(seed.path);
- if(rec){
-  rec.bpm=bpm;
-  try{
-   const map=JSON.parse(localStorage.getItem("reproductor.bpm")||"{}");
-   map[rec.path+"|"+(rec.size||0)]=bpm;
-   localStorage.setItem("reproductor.bpm",JSON.stringify(map));
-  }catch(_){}
- }
+ if(rec)rec.bpm=bpm;
+ try{
+  const map=repBpmMap();
+  map[(rec?rec.path:seed.path)+"|"+((rec&&rec.size)||0)]=bpm;
+  localStorage.setItem("reproductor.bpm",JSON.stringify(map));
+ }catch(_){}
+ saveManualLocalBpm(rec?rec.path:seed.path,bpm);
 }
 
 // Persistent DJ Sets
@@ -1562,7 +2005,6 @@ function addTrackToActiveChap(i){
 function pickDefaultSeed(){
  const s=seedFromCur();
  if(s!==null)return s;
- // Pick a solid mid-tempo House/Techno track with BPM+Key+Energy
  const idx=T.findIndex(t=>t[5]>=118&&t[5]<=132&&t[7]&&t[8]!=null);
  return idx>=0?idx:0;
 }
@@ -1579,80 +2021,82 @@ function openMixForLocal(item){
  setTab("dj");
 }
 
-// Magic Order optimizer (greedy nearest neighbor + 2-opt path refinement)
-function transScore(i1,i2){
- const r=mixScore(i1,i2,"all");
- const e1=T[i1][8],e2=T[i2][8];
- const eSmooth=(e1!=null&&e2!=null)?Math.max(0,10-Math.abs(e2-e1)*3):5;
- return r.score+eSmooth;
-}
-function magicOrderIndices(ids,prevId){
- if(ids.length<=2){
-  if(ids.length===2&&prevId!=null){
-   return transScore(prevId,ids[0])>=transScore(prevId,ids[1])?ids.slice():[ids[1],ids[0]];
-  }
-  return ids.slice();
- }
- const rem=ids.slice();
- let startPos=0;
- if(prevId!=null){
-  let best=-1;
-  rem.forEach((id,idx)=>{const sc=transScore(prevId,id);if(sc>best){best=sc;startPos=idx}});
+// Magic Order optimizer (greedy nearest neighbor + 2-opt path refinement) — claves de catálogo y "loc:"
+function magicOrderIndices(ids,prevId){return magicOrderKeys(ids.map(tid),prevId==null?null:tid(prevId)).map(k=>TID.get(k))}
+function magicOrderKeys(keys,prevKey){
+ const info=new Map(keys.map(k=>[k,djTrackInfo(k)]));
+ const ready=keys.filter(k=>{const f=info.get(k);return f&&(f.bpm||f.cam)});
+ const tail=keys.filter(k=>!ready.includes(k));
+ const prev=prevKey!=null?djTrackInfo(prevKey):null;
+ let path;
+ if(ready.length<=2){
+  path=ready.slice();
+  if(ready.length===2&&prev&&transScoreInfo(prev,info.get(ready[0]))<transScoreInfo(prev,info.get(ready[1])))path=[ready[1],ready[0]];
  }else{
-  // Start with lowest energy/BPM to build natural flow
-  let bestVal=1e9;
-  rem.forEach((id,idx)=>{const v=(T[id][8]||5)*100+(T[id][5]||120);if(v<bestVal){bestVal=v;startPos=idx}});
- }
- const path=[rem.splice(startPos,1)[0]];
- while(rem.length){
-  const last=path[path.length-1];
-  let bi=0,bs=-1;
-  for(let k=0;k<rem.length;k++){
-   const sc=transScore(last,rem[k]);
-   if(sc>bs){bs=sc;bi=k}
+  const rem=ready.slice();
+  let startPos=0;
+  if(prev){
+   let best=-1;
+   rem.forEach((k,idx)=>{const sc=transScoreInfo(prev,info.get(k));if(sc>best){best=sc;startPos=idx}});
+  }else{
+   let bestVal=1e9;
+   rem.forEach((k,idx)=>{const f=info.get(k);const v=(f.energy||5)*100+(f.bpm||120);if(v<bestVal){bestVal=v;startPos=idx}});
   }
-  path.push(rem.splice(bi,1)[0]);
- }
- // 2-opt refinement (preserve start if anchored to prevId)
- const minI=prevId!=null?1:0;
- let improved=true,iter=0;
- while(improved&&iter<25){
-  improved=false;iter++;
-  for(let i=minI;i<path.length-2;i++){
-   for(let j=i+1;j<path.length-1;j++){
-    const before=(i>0?transScore(path[i-1],path[i]):0)+transScore(path[j],path[j+1]);
-    const after=(i>0?transScore(path[i-1],path[j]):0)+transScore(path[i],path[j+1]);
-    if(after>before+0.5){
-     const seg=path.slice(i,j+1).reverse();
-     path.splice(i,j-i+1,...seg);
-     improved=true;
+  path=[rem.splice(startPos,1)[0]];
+  while(rem.length){
+   const last=info.get(path[path.length-1]);
+   let bi=0,bs=-1;
+   for(let k=0;k<rem.length;k++){
+    const sc=transScoreInfo(last,info.get(rem[k]));
+    if(sc>bs){bs=sc;bi=k}
+   }
+   path.push(rem.splice(bi,1)[0]);
+  }
+  const minI=prev?1:0;
+  let improved=true,iter=0;
+  const ts=(x,y)=>transScoreInfo(info.get(x),info.get(y));
+  while(improved&&iter<25){
+   improved=false;iter++;
+   for(let i=minI;i<path.length-2;i++){
+    for(let j=i+1;j<path.length-1;j++){
+     const before=(i>0?ts(path[i-1],path[i]):0)+ts(path[j],path[j+1]);
+     const after=(i>0?ts(path[i-1],path[j]):0)+ts(path[i],path[j+1]);
+     if(after>before+0.5){
+      const seg=path.slice(i,j+1).reverse();
+      path.splice(i,j-i+1,...seg);
+      improved=true;
+     }
     }
    }
   }
  }
- return path;
+ return path.concat(tail);
 }
-function magicOrderChapter(ch,prevId){
- const ids=chapTrackIndices(ch);
- if(ids.length<2)return false;
- const ord=magicOrderIndices(ids,prevId);
- ch.tracks=ord.map(tid);
+function magicOrderChapter(ch,prevKey){
+ const keys=(ch.tracks||[]).slice();
+ if(keys.length<2)return false;
+ if(prevKey!=null&&typeof prevKey==="number")prevKey=tid(prevKey);
+ ch.tracks=magicOrderKeys(keys,prevKey);
  return true;
 }
 function magicOrderWholeSet(s){
  let prev=null,changed=0;
  for(const ch of s.chapters){
-  const ids=chapTrackIndices(ch);
-  if(ids.length>=2){
-   const ord=magicOrderIndices(ids,prev);
-   ch.tracks=ord.map(tid);
+  const keys=(ch.tracks||[]).slice();
+  if(keys.length>=2){
+   const ord=magicOrderKeys(keys,prev);
+   ch.tracks=ord;
    prev=ord[ord.length-1];
    changed++;
-  }else if(ids.length===1){
-   prev=ids[0];
+  }else if(keys.length===1){
+   prev=keys[0];
   }
  }
  return changed;
+}
+function prevChapLastKey(s,cIdx){
+ for(let j=cIdx-1;j>=0;j--){const ks=s.chapters[j].tracks||[];if(ks.length)return ks[ks.length-1]}
+ return null;
 }
 
 function searchTracksQuick(q,limit){
@@ -1701,23 +2145,50 @@ function localPlCatalogMatch(lp){
  }
  return{ids,skipped,total:((lp&&lp.tracks)||[]).length};
 }
+// Entradas de una playlist local para Capítulos: coincidencias de catálogo → id de catálogo; resto → "loc:"+ruta
+function localPlChapEntries(lp){
+ const out=[],seen=new Set();let ready=0,pending=0,missing=0,matched=0,local=0;
+ for(const pth of (lp&&lp.tracks)||[]){
+  const rec=resolveLocalRec(pth);
+  const title=(rec&&rec.title)||(String(pth||"").split("/").pop()||"").replace(/\.[^.]+$/,"");
+  const ci=matchCatalogByLocal({path:pth,title,artist:(rec&&rec.artist)||""});
+  let k;
+  if(ci!=null){k=tid(ci);matched++}
+  else if(rec){k=locKey(rec.path);local++;if(localIsReady(rec.path))ready++;else pending++}
+  else{missing++;continue}
+  if(seen.has(k))continue;
+  seen.add(k);out.push(k);
+ }
+ return{keys:out,ready,pending,missing,matched,local,total:((lp&&lp.tracks)||[]).length};
+}
+function localPlPendingPaths(lp){
+ const out=[];
+ for(const pth of (lp&&lp.tracks)||[]){
+  const rec=resolveLocalRec(pth);if(!rec)continue;
+  const ci=matchCatalogByLocal({path:pth,title:rec.title,artist:rec.artist||""});
+  if(ci==null&&localNeedsAnalysis(rec.path)&&!out.includes(rec.path))out.push(rec.path);
+ }
+ return out;
+}
 function importPlSources(){
  const out=[];
- for(const p of pls){const ids=[...new Set(plTracks(p))];out.push({key:"online:"+p.id,kind:"online",name:p.name,ids,total:p.tracks.length,skipped:0})}
- for(const lp of localPls){const m=localPlCatalogMatch(lp);out.push({key:"local:"+lp.id,kind:"local",name:lp.name,ids:m.ids,total:m.total,skipped:m.skipped})}
+ for(const p of pls){const ids=[...new Set(plTracks(p))];out.push({key:"online:"+p.id,kind:"online",name:p.name,ids,keys:ids.map(tid),total:p.tracks.length,skipped:0})}
+ for(const lp of localPls){const m=localPlChapEntries(lp);out.push({key:"local:"+lp.id,kind:"local",name:lp.name,lp,ids:m.keys,keys:m.keys,total:m.total,skipped:m.missing,m})}
  return out;
 }
 function openImportPlModal(preKey){
  const s=getCurSet(),act=getCurChap();
  const srcs=importPlSources();
- const usable=x=>x.total>0&&x.ids.length>0;
+ const usable=x=>x.total>0&&x.keys.length>0;
  let selKey=null;
  if(preKey&&srcs.some(x=>x.key===preKey&&usable(x)))selKey=preKey;
  else{const f=srcs.find(x=>x.kind==="online"&&usable(x))||srcs.find(usable);if(f)selKey=f.key}
  const listHtml=srcs.length?srcs.map(x=>{
   const ok=usable(x);
-  const cnt=x.kind==="online"?`(${x.ids.length} tema${x.ids.length===1?"":"s"})`:`(${x.ids.length} de ${x.total} en catálogo)`;
-  const note=!x.total?" · vacía":(!x.ids.length?" · sin temas del catálogo":"");
+  let cnt,note="";
+  if(x.kind==="online")cnt=`(${x.keys.length} tema${x.keys.length===1?"":"s"})`;
+  else{const m=x.m;cnt=`(${x.total} tema${x.total===1?"":"s"} · ${m.matched+m.ready} ya listo${m.matched+m.ready===1?"":"s"}, ${m.pending} por analizar)`;if(m.missing)cnt+=` · ${m.missing} no encontrado${m.missing===1?"":"s"}`}
+  if(!x.total)note=" · vacía";else if(!x.keys.length)note=" · sin archivos disponibles";
   return `<label class="dj-imp-opt ${x.key===selKey?"on":""} ${ok?"":"dis"}"><input type="radio" name="djImpPl" value="${esc(x.key)}" ${x.key===selKey?"checked":""} ${ok?"":"disabled"}><span>${esc(x.name)}${x.kind==="local"?' <span class="loc-pill">Local</span>':""} <small>${cnt}${note}</small></span></label>`;
  }).join(""):`<p class="note" style="padding:8px 10px;margin:0">No tienes playlists todavía. Créalas en la pestaña Playlists.</p>`;
  const html=`<h3>📥 Importar playlist a Capítulos</h3>
@@ -1729,26 +2200,51 @@ function openImportPlModal(preKey){
    <label><input type="radio" name="djImpDest" value="new" checked><span>Nuevo capítulo <small style="color:var(--mute)">(con el nombre de la playlist)</small></span></label>
    <label><input type="radio" name="djImpDest" value="active"><span>Capítulo activo <small style="color:var(--mute)">«${esc(act.name)}»</small></span></label>
   </div>
+  <label class="dj-imp-magic" id="djImpAnWrap" style="display:none"><input type="checkbox" id="djImpAnalyze" checked><span>Analizar temas nuevos (BPM, tonalidad y energía)</span></label>
   <label class="dj-imp-magic"><input type="checkbox" id="djImpMagic" checked><span>Aplicar ✨ Orden Mágico al importar</span></label>
+  <div class="dj-imp-prog hide" id="djImpProg"><div class="dj-prog"><div id="djImpBar"></div></div><div class="note" id="djImpStat" style="margin:4px 0">Preparando…</div></div>
   <div class="row"><button type="button" id="djImpCancel">Cancelar</button><button type="button" class="pri" id="djImpOk" ${selKey?"":"disabled"}>Importar</button></div>`;
  modal(html,(bg,close)=>{
   const okBtn=bg.querySelector("#djImpOk");
-  bg.querySelector("#djImpCancel").onclick=close;
+  const anWrap=bg.querySelector("#djImpAnWrap");
+  let running=false,cancelReq=false;
+  const refreshAn=()=>{
+   const r=bg.querySelector('input[name="djImpPl"]:checked');
+   const src=r&&srcs.find(x=>x.key===r.value);
+   anWrap.style.display=(src&&src.kind==="local"&&src.m.pending>0)?"flex":"none";
+  };
+  refreshAn();
+  bg.querySelector("#djImpCancel").onclick=()=>{if(running){cancelReq=true;bg.querySelector("#djImpCancel").textContent="Cancelando…"}else close()};
   bg.querySelectorAll('input[name="djImpPl"]').forEach(r=>r.onchange=()=>{
    bg.querySelectorAll(".dj-imp-opt").forEach(l=>l.classList.toggle("on",!!l.querySelector("input").checked));
    okBtn.disabled=!bg.querySelector('input[name="djImpPl"]:checked');
+   refreshAn();
   });
-  okBtn.onclick=()=>{
+  okBtn.onclick=async()=>{
    const r=bg.querySelector('input[name="djImpPl"]:checked');if(!r)return;
    const src=srcs.find(x=>x.key===r.value);if(!src||!usable(src))return;
    const dest=(bg.querySelector('input[name="djImpDest"]:checked')||{}).value||"new";
    const magic=bg.querySelector("#djImpMagic").checked;
+   const doAn=src.kind==="local"&&bg.querySelector("#djImpAnalyze").checked;
+   let anRes=null;
+   if(doAn){
+    const pend=localPlPendingPaths(src.lp);
+    if(pend.length){
+     running=true;okBtn.disabled=true;
+     bg.querySelectorAll("input").forEach(x=>x.disabled=true);
+     const prog=bg.querySelector("#djImpProg"),bar=bg.querySelector("#djImpBar"),stat=bg.querySelector("#djImpStat");
+     prog.classList.remove("hide");
+     anRes=await analyzeLocalBatch(pend,(d,tot,title)=>{stat.textContent=`Analizando ${Math.min(d+1,tot)}/${tot}: ${title}…`;bar.style.width=Math.round(d/tot*100)+"%"},()=>cancelReq);
+     bar.style.width="100%";
+     running=false;
+    }
+   }
    close();
-   importPlaylistToChapters(src,dest,magic);
+   importPlaylistToChapters(src,dest,magic,anRes);
   };
  });
 }
-function importPlaylistToChapters(src,dest,magic){
+function importPlaylistToChapters(src,dest,magic,anRes){
  const s=getCurSet();
  let ch,cIdx;
  if(dest==="active"){
@@ -1758,17 +2254,14 @@ function importPlaylistToChapters(src,dest,magic){
   s.chapters.push(ch);cIdx=s.chapters.length-1;
  }
  let added=0,dup=0;
- for(const i of src.ids){
-  const k=tid(i);
+ const keys=src.keys||src.ids.map(tid);
+ for(const k of keys){
   if(ch.tracks.includes(k)){dup++;continue}
   ch.tracks.push(k);added++;
  }
  let ordered=false;
- if(magic&&chapTrackIndices(ch).length>=2){
-  const prevCh=cIdx>0?s.chapters[cIdx-1]:null;
-  const prevIds=prevCh?chapTrackIndices(prevCh):[];
-  const prevId=prevIds.length?prevIds[prevIds.length-1]:null;
-  ordered=magicOrderChapter(ch,prevId);
+ if(magic&&(ch.tracks||[]).length>=2){
+  ordered=magicOrderChapter(ch,prevChapLastKey(s,cIdx));
  }
  dj.chapId=ch.id;dj.sub="chap";
  saveDjSets();
@@ -1777,8 +2270,45 @@ function importPlaylistToChapters(src,dest,magic){
  if(added)msg=`Importado${added===1?"":"s"} ${added} tema${added===1?"":"s"} a «${ch.name}»${ordered?" y ordenado con ✨ Orden Mágico":""}`;
  else msg=`No se añadió ningún tema nuevo a «${ch.name}»${dup?` (${dup} ya estaba${dup===1?"":"n"})`:""}${ordered?" · ✨ Orden Mágico aplicado":""}`;
  if(added&&dup)msg+=` (${dup} ya estaba${dup===1?"":"n"})`;
- if(src.kind==="local"&&src.skipped)msg+=` (${src.skipped} local${src.skipped===1?"":"es"} fuera del catálogo omitido${src.skipped===1?"":"s"})`;
- toast(msg,4200);
+ if(src.kind==="local"){
+  const nLoc=keys.filter(isLocKey).length;
+  if(nLoc)msg+=` · ${nLoc} tema${nLoc===1?"":"s"} local${nLoc===1?"":"es"} añadido${nLoc===1?"":"s"} desde tus archivos`;
+  if(src.skipped)msg+=` (${src.skipped} no encontrado${src.skipped===1?"":"s"} en este dispositivo)`;
+ }
+ if(anRes){
+  if(anRes.ok)msg+=` · ${anRes.ok} analizado${anRes.ok===1?"":"s"}`;
+  if(anRes.fail)msg+=` · ${anRes.fail} no se pudo analizar`;
+  if(anRes.cancelled)msg+=" · análisis cancelado (lo ya analizado queda guardado)";
+ }
+ toast(msg,5200);
+}
+
+// Análisis de pendientes con ventana de progreso
+function openAnalyzeProgress(paths,title){
+ paths=[...new Set(paths)];
+ if(!paths.length){toast("No hay temas locales pendientes de analizar");return}
+ if(localBatchBusy){toast("Ya hay un análisis en marcha");return}
+ let cancelReq=false;
+ const bg=modal(`<h3>⚡ ${esc(title||"Analizar temas locales")}</h3>
+  <div class="dj-prog"><div id="anBar"></div></div>
+  <p class="note" id="anStat" style="margin:6px 0">Preparando ${paths.length} tema${paths.length===1?"":"s"}…</p>
+  <div class="row"><button type="button" id="anCancel">Cancelar</button></div>`,(bg,close)=>{
+  bg.querySelector("#anCancel").onclick=()=>{cancelReq=true;bg.querySelector("#anCancel").textContent="Cancelando…"};
+ });
+ const bar=bg.querySelector("#anBar"),stat=bg.querySelector("#anStat");
+ analyzeLocalBatch(paths,(d,tot,t)=>{if(stat.isConnected){stat.textContent=`Analizando ${Math.min(d+1,tot)}/${tot}: ${t}…`;bar.style.width=Math.round(d/tot*100)+"%"}},()=>cancelReq).then(r=>{
+  bg.remove();
+  let m=r.cancelled?`Análisis cancelado: ${r.ok} analizado${r.ok===1?"":"s"} (guardado)`:`Análisis terminado: ${r.ok} tema${r.ok===1?"":"s"}`;
+  if(r.fail)m+=` · ${r.fail} no se pudo analizar (formato no compatible o archivo dañado)`;
+  toast(m,5000);
+  if(isLocalSeed(dj.seed))dj.seed=makeLocalSeed(dj.seed.path);
+  if(st.tab==="dj")renderDj();else if(st.tab==="pl")renderPl();
+ });
+}
+function setPendingLocalPaths(s){
+ const out=[];
+ for(const ch of s.chapters)for(const k of ch.tracks||[])if(isLocKey(k)){const p=locPathOf(k);if(localNeedsAnalysis(p)&&!out.includes(p))out.push(p)}
+ return out;
 }
 
 function renderDj(){
@@ -1855,11 +2385,11 @@ function renderDjMix(){
     <b>${esc(seedTitle)}${isLoc?' <span class="loc-pill">Local</span>':""}</b>
     <span>${esc(seedSub)}</span>
     <div>${seedBpm?`<span class="bpm">${seedBpm} BPM</span>`:""}${keyBadge(seedKey)}${energyBadge(seedEn)}${seedDur?`<span class="note" style="margin-left:4px">${fmt(seedDur)}</span>`:""}</div>
-    ${isLoc&&(!seedBpm||!seedKey)?`<div class="dj-bpm-edit"><input type="number" id="djLocalBpm" min="40" max="220" step="1" value="${seedBpm||""}" placeholder="BPM (ej. 124)" aria-label="BPM manual"><button type="button" class="sm" data-dja="setbpm">Aplicar BPM</button>${locPlayable?'<button type="button" class="sm" data-dja="detectbpm">🔍 Detectar BPM</button>':""}</div>`:""}
+    ${isLoc?`<div class="dj-bpm-edit"><input type="number" id="djLocalBpm" min="40" max="220" step="1" value="${seedBpm||""}" placeholder="BPM (ej. 124)" aria-label="BPM manual"><button type="button" class="sm" data-dja="setbpm">Aplicar BPM</button>${locPlayable?`<button type="button" class="sm" data-dja="analyzeseed" title="Analizar BPM, tonalidad Camelot y energía en este dispositivo">${seedBpm&&seedKey&&seedEn!=null?"⚡ Reanalizar":"⚡ Analizar"}</button>`:""}</div>${(!seedKey||seedEn==null)&&locPlayable?`<div class="note" style="margin-top:4px">Pulsa <b>⚡ Analizar</b> para calcular BPM, tonalidad Camelot y energía de este archivo local.</div>`:""}`:""}
    </div>
    <div class="dj-seed-act">
     <button type="button" class="pri sm" data-dja="playseed" ${locPlayable?"":"disabled"}>▶ Escuchar</button>
-    ${(!isLoc||dj.seed.catIdx!=null)?'<button type="button" class="sm" data-dja="addseed">＋ Al capítulo</button>':""}
+    <button type="button" class="sm" data-dja="addseed">＋ Al capítulo</button>
    </div>
   </div>
  </div>
@@ -1869,7 +2399,7 @@ function renderDjMix(){
   <select id="djMixGenre" class="dj-sel" aria-label="Filtrar género">${["Todos",...GENRES].map(g=>`<option value="${g}" ${dj.genre===g?"selected":""}>${g==="Todos"?"Todos los géneros":g}</option>`).join("")}</select>
  </div>`;
  if(isLoc&&!seedBpm&&!seedKey){
-  h+=`<p class="empty">Este archivo local aún no tiene BPM ni tonalidad detectados. Escribe su BPM arriba (o pulsa <b>🔍 Detectar BPM</b>) para ver al instante los temas compatibles del catálogo.</p>`;
+  h+=`<p class="empty">Este archivo local aún no tiene BPM ni tonalidad. Pulsa <b>⚡ Analizar</b> o escribe su BPM arriba para ver al instante los temas compatibles del catálogo.</p>`;
  }else{
   const modeNote=(isLoc&&!seedKey)?`<b>Compatibilidad por BPM</b>: Top ${matches.length} temas del catálogo compatibles con «${esc(seedTitle)}» (${seedBpm} BPM).`:
    `Top ${matches.length} temas compatibles para mezclar con «${esc(seedTitle)}» por tonalidad Camelot, BPM y energía. Pulsa <b>🔗</b> para encadenar el siguiente tema de tu sesión.`;
@@ -1896,17 +2426,29 @@ function renderDjMix(){
  return h;
 }
 
+function localBadges(inf){
+ if(!inf)return"";
+ let h=`${inf.bpm?`<span class="bpm">${Math.round(inf.bpm)} BPM</span>`:""}${keyBadge(inf.cam)}${energyBadge(inf.energy)}`;
+ if(inf.isLocal&&!inf.analyzed){
+  h+=`<span class="dj-noan">${inf.missing?"No encontrado":(inf.failed?"No se pudo analizar":"Sin analizar")}</span>`;
+  if(!inf.missing&&inf.hasFile)h+=`<button type="button" class="sm dj-anbtn" data-cta="analyze" title="Analizar BPM, tonalidad y energía">⚡ Analizar</button>`;
+ }
+ return h;
+}
 function renderDjChap(){
  const s=getCurSet();
- const allIds=setAllTrackIndices(s);
- const totDur=allIds.reduce((acc,i)=>acc+(T[i][4]||0),0);
- const bpms=allIds.map(i=>T[i][5]).filter(Boolean);
- const bpmTxt=bpms.length?(Math.min(...bpms)+"–"+Math.max(...bpms)+" BPM"):"—";
+ const allKeys=setAllKeys(s);
+ const allInf=allKeys.map(djTrackInfo);
+ const totDur=allInf.reduce((acc,f)=>acc+(f.dur||0),0);
+ const bpms=allInf.map(f=>f.bpm).filter(Boolean);
+ const bpmTxt=bpms.length?(Math.round(Math.min(...bpms))+"–"+Math.round(Math.max(...bpms))+" BPM"):"—";
  let avgFlow=null;
- if(allIds.length>=2){
-  let sum=0;for(let k=0;k<allIds.length-1;k++)sum+=mixScore(allIds[k],allIds[k+1],"all").score;
-  avgFlow=Math.round(sum/(allIds.length-1));
+ if(allInf.length>=2){
+  let sum=0;for(let k=0;k<allInf.length-1;k++)sum+=mixScoreInfo(allInf[k],allInf[k+1],"all").score;
+  avgFlow=Math.round(sum/(allInf.length-1));
  }
+ const nLocAll=allKeys.filter(isLocKey).length;
+ const pend=setPendingLocalPaths(s);
  let h=`<div class="dj-setbar">
   <select id="djSetSel" class="dj-sel" aria-label="Elegir sesión DJ">${djSets.map(x=>`<option value="${esc(x.id)}" ${x.id===s.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select>
   <button type="button" class="sm" data-csa="newset">＋ Nueva sesión</button>
@@ -1914,33 +2456,34 @@ function renderDjChap(){
   <button type="button" class="sm" data-csa="delset" ${djSets.length>1?"":"disabled"}>🗑 Borrar</button>
  </div>
  <div class="dj-setbar">
-  <button type="button" class="pri sm" data-csa="playset" ${allIds.length?"":"disabled"}>▶ Reproducir sesión</button>
-  <button type="button" class="sm" data-csa="magicset" ${allIds.length>=2?"":"disabled"}>✨ Orden Mágico (sesión)</button>
+  <button type="button" class="pri sm" data-csa="playset" ${allKeys.length?"":"disabled"}>▶ Reproducir sesión</button>
+  <button type="button" class="sm" data-csa="magicset" ${allKeys.length>=2?"":"disabled"}>✨ Orden Mágico (sesión)</button>
   <button type="button" class="sm" data-csa="importpl">📥 Importar playlist</button>
-  <button type="button" class="sm" data-csa="savepl" ${allIds.length?"":"disabled"}>💾 Guardar como Playlist</button>
-  <button type="button" class="sm" data-csa="m3u" ${allIds.length?"":"disabled"}>⬇ Exportar .m3u</button>
+  ${pend.length?`<button type="button" class="sm" data-csa="analyze" title="Analizar BPM, tonalidad y energía de los temas locales pendientes">⚡ Analizar locales (${pend.length})</button>`:""}
+  <button type="button" class="sm" data-csa="savepl" ${allKeys.length?"":"disabled"}>💾 Guardar como Playlist</button>
+  <button type="button" class="sm" data-csa="m3u" ${allKeys.length?"":"disabled"}>⬇ Exportar .m3u</button>
  </div>
  <div class="dj-curve-box">
   <div class="dj-curve-head">
-   <span><b>Curva de energía y BPM</b> · ${allIds.length} tema${allIds.length===1?"":"s"} · ${fmt(totDur)||"0:00"} · ${bpmTxt}${avgFlow!=null?" · Fluidez media "+avgFlow+"%":""}</span>
-   <span class="dj-curve-leg"><span><span class="dj-dot" style="background:#3db4f2"></span>Energía (1–10)</span><span><span class="dj-dot" style="background:#5fd38d"></span>BPM</span></span>
+   <span><b>Curva de energía y BPM</b> · ${allKeys.length} tema${allKeys.length===1?"":"s"}${nLocAll?` (${nLocAll} local${nLocAll===1?"":"es"})`:""} · ${fmt(totDur)||"0:00"} · ${bpmTxt}${avgFlow!=null?" · Fluidez media "+avgFlow+"%":""}</span>
+   <span class="dj-curve-leg"><span><span class="dj-dot" style="background:#3db4f2"></span>Energía (1–10)</span><span><span class="dj-dot" style="background:#5fd38d"></span>BPM</span>${nLocAll?`<span>○ Tema local</span>`:""}</span>
   </div>
   <canvas id="djCurve" height="120"></canvas>
  </div>`;
  for(const ch of s.chapters){
-  const ids=chapTrackIndices(ch);
+  const rows=chapInfos(ch);
   const isAct=ch.id===dj.chapId;
-  const cDur=ids.reduce((acc,i)=>acc+(T[i][4]||0),0);
+  const cDur=rows.reduce((acc,r)=>acc+((r.info&&r.info.dur)||0),0);
   const addOpen=!!dj.chapAddOpen[ch.id];
   const aq=dj.chapAddQ[ch.id]||"";
-  const found=addOpen&&aq.trim()?searchTracksQuick(aq,10):[];
+  const found=addOpen&&aq.trim()?searchSeedQuick(aq,12):[];
   h+=`<div class="dj-chap ${isAct?"active":""}" data-cid="${esc(ch.id)}">
    <div class="dj-chap-head">
     <h3 data-cha="sel">${esc(ch.name)} ${isAct?'<span class="dj-chap-tag">Activo</span>':""}</h3>
-    <span class="note" style="margin:0">${ids.length} tema${ids.length===1?"":"s"}${cDur?" · "+fmt(cDur):""}</span>
+    <span class="note" style="margin:0">${rows.length} tema${rows.length===1?"":"s"}${cDur?" · "+fmt(cDur):""}</span>
     <div class="dj-chap-act">
-     <button type="button" class="sm" data-cha="play" ${ids.length?"":"disabled"}>▶ Cap.</button>
-     <button type="button" class="sm" data-cha="magic" ${ids.length>=2?"":"disabled"}>✨ Orden Mágico</button>
+     <button type="button" class="sm" data-cha="play" ${rows.length?"":"disabled"}>▶ Cap.</button>
+     <button type="button" class="sm" data-cha="magic" ${rows.length>=2?"":"disabled"}>✨ Orden Mágico</button>
      <button type="button" class="sm" data-cha="addtog">＋ Añadir tema</button>
      <button type="button" class="ic sm" data-cha="ren" title="Renombrar capítulo">✎</button>
      <button type="button" class="ic sm" data-cha="del" title="Borrar capítulo" ${s.chapters.length>1?"":"disabled"}>🗑</button>
@@ -1948,30 +2491,36 @@ function renderDjChap(){
    </div>`;
   if(addOpen){
    h+=`<div class="dj-chap-add">
-    <input type="search" class="djChapSearch" data-cid="${esc(ch.id)}" value="${esc(aq)}" placeholder="Buscar tema para añadir a «${esc(ch.name)}»…" style="width:100%" autocomplete="off">
-    ${found.length?`<div style="margin-top:6px;border:1px solid var(--line);border-radius:10px;overflow:hidden">${found.map(idx=>`<div class="dj-dd-item" data-chapadd="${idx}" data-cid="${esc(ch.id)}"><div class="tt"><b>${esc(T[idx][2])}</b><span>${esc(artist(idx))} · ${esc(A[T[idx][0]].t)}</span></div><div class="meta">${T[idx][5]?`<span class="bpm">${T[idx][5]} BPM</span>`:""}${keyBadge(T[idx][7])}${energyBadge(T[idx][8])}</div><button type="button" class="sm pri">＋</button></div>`).join("")}</div>`:(aq.trim()?`<p class="note" style="margin:6px 0 0">Sin resultados para «${esc(aq)}».</p>`:"")}
+    <input type="search" class="djChapSearch" data-cid="${esc(ch.id)}" value="${esc(aq)}" placeholder="Buscar tema (catálogo o local) para añadir a «${esc(ch.name)}»…" style="width:100%" autocomplete="off">
+    ${found.length?`<div style="margin-top:6px;border:1px solid var(--line);border-radius:10px;overflow:hidden">${found.map(it=>it.local?`<div class="dj-dd-item" data-chapaddlocal="${esc(it.rec.path)}" data-cid="${esc(ch.id)}"><div class="tt"><b>${esc(it.rec.title)} <span class="loc-pill">Local</span></b><span>${esc([it.rec.artist,it.rec.album&&it.rec.album!=="Sueltos"?it.rec.album:""].filter(Boolean).join(" · ")||"Archivo local")}</span></div><div class="meta">${(()=>{const f=localDjFields(it.rec.path);return `${f.bpm?`<span class="bpm">${Math.round(f.bpm)} BPM</span>`:""}${keyBadge(f.key)}${energyBadge(f.energy)}`})()}</div><button type="button" class="sm pri">＋</button></div>`:`<div class="dj-dd-item" data-chapadd="${it.i}" data-cid="${esc(ch.id)}"><div class="tt"><b>${esc(T[it.i][2])}</b><span>${esc(artist(it.i))} · ${esc(A[T[it.i][0]].t)}</span></div><div class="meta">${T[it.i][5]?`<span class="bpm">${T[it.i][5]} BPM</span>`:""}${keyBadge(T[it.i][7])}${energyBadge(T[it.i][8])}</div><button type="button" class="sm pri">＋</button></div>`).join("")}</div>`:(aq.trim()?`<p class="note" style="margin:6px 0 0">Sin resultados para «${esc(aq)}».</p>`:"")}
    </div>`;
   }
-  if(!ids.length){
-   h+=`<p class="note" style="padding:10px 12px;margin:0">Capítulo vacío. Pulsa <b>＋ Añadir tema</b> o añade canciones desde <b>🔗 Mezclas</b> o <b>🗺️ Mapa</b>.</p>`;
+  if(!rows.length){
+   h+=`<p class="note" style="padding:10px 12px;margin:0">Capítulo vacío. Pulsa <b>＋ Añadir tema</b>, <b>📥 Importar playlist</b> o añade canciones desde <b>🔗 Mezclas</b> o <b>🗺️ Mapa</b>.</p>`;
   }else{
-   h+=ids.map((i,pos)=>{
-    const t=T[i];
+   h+=rows.map((r,pos)=>{
+    const inf=r.info;
     let trPill="";
-    if(pos<ids.length-1){
-     const ms=mixScore(i,ids[pos+1],"all");
-     trPill=`<span class="dj-trans ${ms.score<68?"warn":""}" title="Transición al siguiente tema: ${esc(ms.reason)}">${ms.score>=68?"✓":"⚠"} ${ms.score}%</span>`;
+    if(pos<rows.length-1){
+     const nx=rows[pos+1].info;
+     if(inf&&nx){
+      const ms=mixScoreInfo(inf,nx,"all");
+      trPill=`<span class="dj-trans ${ms.score<68?"warn":""}" title="Transición al siguiente tema: ${esc(ms.reason)}">${ms.score>=68?"✓":"⚠"} ${ms.score}%</span>`;
+     }
     }
-    return `<div class="dj-ctr ${cur===i?"playing":""}" data-cid="${esc(ch.id)}" data-pos="${pos}" data-i="${i}">
-     <div class="n">${pos+1}</div>
-     <div class="tt"><b>${esc(t[2])}${trPill}</b><span>${esc(artist(i))} · ${esc(A[t[0]].t)}</span></div>
-     <div class="meta">${t[5]?`<span class="bpm">${t[5]} BPM</span>`:""}${keyBadge(t[7])}${energyBadge(t[8])}${fmt(t[4])}</div>
+    const title=inf?inf.title:r.k;
+    const sub=inf?(inf.isLocal?([inf.artist,inf.album&&inf.album!=="Sueltos"&&inf.album!=="Archivo local"?inf.album:""].filter(Boolean).join(" · ")||"Archivo local"):(inf.artist+" · "+inf.album)):"Tema no disponible";
+    const meta=inf?(inf.isLocal?localBadges(inf):`${inf.bpm?`<span class="bpm">${inf.bpm} BPM</span>`:""}${keyBadge(inf.cam)}${energyBadge(inf.energy)}`)+`${inf.dur?fmt(inf.dur):""}`:"";
+    const canPlay=!!djPlayItem(r.k);
+    return `<div class="dj-ctr ${isPlayingInfo(inf)?"playing":""} ${inf&&inf.isLocal?"is-local":""}" data-cid="${esc(ch.id)}" data-pos="${r.pos}" data-key="${esc(r.k)}" ${inf&&!inf.isLocal?`data-i="${inf.idx}"`:""}>     <div class="n">${pos+1}</div>
+     <div class="tt"><b><span class="dj-c-t">${esc(title)}</span>${inf&&inf.isLocal?' <span class="loc-pill">Local</span>':""}${trPill}</b><span>${esc(sub)}</span></div>
+     <div class="meta">${meta}</div>
      <div class="btns">
-      <button type="button" class="ic sm" data-cta="play" title="Escuchar">▶</button>
+      <button type="button" class="ic sm" data-cta="play" title="Escuchar" ${canPlay?"":"disabled"}>▶</button>
       <button type="button" class="ic sm" data-cta="up" title="Subir" ${pos?"":"disabled"}>▲</button>
-      <button type="button" class="ic sm" data-cta="down" title="Bajar" ${pos<ids.length-1?"":"disabled"}>▼</button>
+      <button type="button" class="ic sm" data-cta="down" title="Bajar" ${pos<rows.length-1?"":"disabled"}>▼</button>
       <select class="dj-mv" data-cta="move" title="Mover a otro capítulo">${s.chapters.map(oc=>`<option value="${esc(oc.id)}" ${oc.id===ch.id?"selected":""}>${esc(oc.name)}</option>`).join("")}</select>
-      <button type="button" class="ic sm" data-cta="mix" title="Ver compatibles">🔗</button>
+      <button type="button" class="ic sm" data-cta="mix" title="Ver compatibles" ${inf?"":"disabled"}>🔗</button>
       <button type="button" class="ic sm" data-cta="rm" title="Quitar">✕</button>
      </div>
     </div>`;
@@ -1986,7 +2535,8 @@ function renderDjChap(){
 function renderDjMap(){
  const allKeys=[];
  for(let n=1;n<=12;n++){allKeys.push(n+"A");allKeys.push(n+"B")}
- const sel=dj.mapSel!=null&&T[dj.mapSel]?dj.mapSel:null;
+ const sel=mapSelInfo();
+ const nLoc=localMapEntries().length;
  let h=`<div class="dj-map-ctrl">
   <select id="djMapKey" class="dj-sel" aria-label="Filtrar tonalidad Camelot">
    <option value="all" ${dj.mapKey==="all"?"selected":""}>Todas las tonalidades</option>
@@ -1996,18 +2546,59 @@ function renderDjMap(){
   <select id="djMapGenre" class="dj-sel" aria-label="Filtrar género">
    ${["Todos",...GENRES].map(g=>`<option value="${g}" ${dj.mapGenre===g?"selected":""}>${g==="Todos"?"Todos los géneros":g}</option>`).join("")}
   </select>
+  <select id="djMapSrc" class="dj-sel" aria-label="Mostrar temas del catálogo o locales">
+   <option value="all" ${(dj.mapSrc||"all")==="all"?"selected":""}>Catálogo + locales${nLoc?` (${nLoc})`:""}</option>
+   <option value="cat" ${dj.mapSrc==="cat"?"selected":""}>Solo catálogo</option>
+   <option value="loc" ${dj.mapSrc==="loc"?"selected":""}>Solo locales</option>
+  </select>
   <input type="search" id="djMapQ" value="${esc(dj.mapQ)}" placeholder="Resaltar tema o artista en el mapa…" style="flex:1 1 200px;min-width:160px;height:36px" autocomplete="off">
  </div>
  <div class="dj-map-box">
   <canvas id="djMap"></canvas>
-  <div class="dj-wheel-leg"><span>Rueda Camelot:</span>${Array.from({length:12},(_,idx)=>{const n=idx+1;const c=camColor(n+"A");return `<span class="dj-wheel-chip" data-mapw="${n}" style="background:${c.bg};color:${c.fg};border-color:${c.bd}">${n}</span>`}).join("")}<span style="margin-left:auto">Toca cualquier punto para ver el tema</span></div>
+  <div class="dj-wheel-leg"><span>Rueda Camelot:</span>${Array.from({length:12},(_,idx)=>{const n=idx+1;const c=camColor(n+"A");return `<span class="dj-wheel-chip" data-mapw="${n}" style="background:${c.bg};color:${c.fg};border-color:${c.bd}">${n}</span>`}).join("")}<span class="dj-src-leg"><span>● Catálogo</span><span>○ Local</span></span><span style="margin-left:auto">Toca cualquier punto para ver el tema</span></div>
  </div>
  <div id="djMapCard">${renderMapInfoCard(sel)}</div>`;
  return h;
 }
-function renderMapInfoCard(i){
- if(i==null||!T[i])return `<div class="dj-card"><p class="note" style="margin:0">Toca cualquier punto del mapa (eje X = BPM, eje Y = Energía 1–10, color = Rueda Camelot) para inspeccionar el tema, escucharlo o ver sus mezclas compatibles.</p></div>`;
- const t=T[i],a=A[t[0]];
+function localMapEntries(){
+ const out=[],seen=new Set();
+ for(const rec of localTracksByPath.values()){
+  if(seen.has(rec.path))continue;
+  seen.add(rec.path);
+  const f=localDjFields(rec.path);
+  if(f.catIdx!=null&&!localMetaEntry(rec.path,rec))continue; // ya está en el catálogo: se muestra como punto de catálogo
+  if(!f.bpm||f.energy==null)continue;
+  out.push({path:rec.path,f});
+ }
+ return out;
+}
+function mapSelInfo(){
+ const v=dj.mapSel;
+ if(v==null)return null;
+ if(typeof v==="string"&&isLocKey(v)){const inf=djTrackInfo(v);return inf&&!inf.missing?inf:null}
+ if(typeof v==="number"&&T[v])return djTrackInfo(tid(v));
+ return null;
+}
+function renderMapInfoCard(sel){
+ const inf=(sel&&typeof sel==="object")?sel:(sel!=null&&typeof sel==="number"&&T[sel]?djTrackInfo(tid(sel)):null);
+ if(!inf)return `<div class="dj-card"><p class="note" style="margin:0">Toca cualquier punto del mapa (eje X = BPM, eje Y = Energía 1–10, color = Rueda Camelot) para inspeccionar el tema, escucharlo o ver sus mezclas compatibles. Los temas locales analizados aparecen como círculos ○.</p></div>`;
+ if(inf.isLocal){
+  const dk=esc(inf.key);
+  return `<div class="dj-card"><div class="dj-seed">
+   <img src="icon-192.png" alt="">
+   <div class="dj-seed-info">
+    <b>${esc(inf.title)} <span class="loc-pill">Local</span></b>
+    <span>${esc([inf.artist,inf.album&&inf.album!=="Sueltos"?inf.album:""].filter(Boolean).join(" · ")||"Archivo local")}</span>
+    <div>${inf.bpm?`<span class="bpm">${Math.round(inf.bpm)} BPM</span>`:""}${keyBadge(inf.cam)}${energyBadge(inf.energy)}${inf.dur?`<span class="note" style="margin-left:4px">${fmt(inf.dur)}</span>`:""}</div>
+   </div>
+   <div class="dj-seed-act">
+    <button type="button" class="pri sm" data-mapact="play" data-key="${dk}" ${inf.hasFile?"":"disabled"}>▶ Escuchar</button>
+    <button type="button" class="sm" data-mapact="mix" data-key="${dk}">🔗 Ver compatibles</button>
+    <button type="button" class="sm" data-mapact="chap" data-key="${dk}">＋ Al capítulo</button>
+   </div>
+  </div></div>`;
+ }
+ const i=inf.idx,t=T[i],a=A[t[0]];
  return `<div class="dj-card"><div class="dj-seed">
   <img src="${cover(t[0])}" alt="">
   <div class="dj-seed-info">
@@ -2016,9 +2607,9 @@ function renderMapInfoCard(i){
    <div>${t[5]?`<span class="bpm">${t[5]} BPM</span>`:""}${keyBadge(t[7])}${energyBadge(t[8])}<span class="note" style="margin-left:4px">${fmt(t[4])}</span></div>
   </div>
   <div class="dj-seed-act">
-   <button type="button" class="pri sm" data-mapact="play" data-i="${i}">▶ Escuchar</button>
-   <button type="button" class="sm" data-mapact="mix" data-i="${i}">🔗 Ver compatibles</button>
-   <button type="button" class="sm" data-mapact="chap" data-i="${i}">＋ Al capítulo</button>
+   <button type="button" class="pri sm" data-mapact="play" data-i="${i}" data-key="${esc(inf.key)}">▶ Escuchar</button>
+   <button type="button" class="sm" data-mapact="mix" data-i="${i}" data-key="${esc(inf.key)}">🔗 Ver compatibles</button>
+   <button type="button" class="sm" data-mapact="chap" data-i="${i}" data-key="${esc(inf.key)}">＋ Al capítulo</button>
   </div>
  </div></div>`;
 }
@@ -2031,9 +2622,13 @@ function drawDjCurve(){
  const chBounds=[];
  let cursor=0;
  for(const ch of s.chapters){
-  const ids=chapTrackIndices(ch);
-  chBounds.push({name:ch.name,start:cursor,len:ids.length});
-  for(const i of ids){pts.push({i,bpm:T[i][5]||120,en:T[i][8]||5});cursor++}
+  const ks=ch.tracks||[];
+  chBounds.push({name:ch.name,start:cursor,len:ks.length});
+  for(const k of ks){
+   const f=djTrackInfo(k);
+   pts.push({k,loc:isLocKey(k),cam:f?f.cam:"",bpm:f&&f.bpm?+f.bpm:null,en:f&&f.energy!=null?+f.energy:null});
+   cursor++;
+  }
  }
  const dpr=Math.min(window.devicePixelRatio||1,2);
  const w=cv.clientWidth||600,h=120;
@@ -2046,9 +2641,19 @@ function drawDjCurve(){
   ctx.fillText("Añade temas a los capítulos para ver la curva de energía y BPM",w/2,h/2+4);
   return;
  }
+ // Puntos sin analizar: interpolar con los vecinos conocidos (o valor neutro)
+ const fill=(prop,dflt)=>{
+  pts.forEach((p,idx)=>{
+   if(p[prop]!=null){p[prop+"D"]=p[prop];p.est=p.est||false;return}
+   let a=null,b=null;
+   for(let j=idx-1;j>=0;j--)if(pts[j][prop]!=null){a=pts[j][prop];break}
+   for(let j=idx+1;j<pts.length;j++)if(pts[j][prop]!=null){b=pts[j][prop];break}
+   p[prop+"D"]=a!=null&&b!=null?(a+b)/2:(a!=null?a:(b!=null?b:dflt));p.est=true;
+  });
+ };
+ fill("en",5);fill("bpm",120);
  const pad={l:28,r:16,t:16,b:22};
  const pw=w-pad.l-pad.r,ph=h-pad.t-pad.b;
- // Chapter background bands
  const colors=["rgba(61,180,242,.06)","rgba(95,211,141,.06)","rgba(240,180,41,.07)","rgba(239,93,93,.06)"];
  chBounds.forEach((b,idx)=>{
   if(!b.len)return;
@@ -2059,7 +2664,6 @@ function drawDjCurve(){
   ctx.fillStyle="#8a94a6";ctx.font="10px system-ui,sans-serif";ctx.textAlign="left";
   ctx.fillText(b.name.slice(0,14),x0+4,h-6);
  });
- // Grid lines for energy 1..10
  ctx.strokeStyle="rgba(255,255,255,.06)";ctx.lineWidth=1;
  for(const ev of [2,5,8,10]){
   const y=pad.t+ph*(1-(ev-1)/9);
@@ -2068,28 +2672,31 @@ function drawDjCurve(){
   ctx.fillText(String(ev),pad.l-5,y+3);
  }
  const xOf=idx=>pts.length===1?pad.l+pw/2:pad.l+(idx/(pts.length-1))*pw;
- const yEn=e=>pad.t+ph*(1-(e-1)/9);
- const minB=Math.min(...pts.map(p=>p.bpm))-5,maxB=Math.max(...pts.map(p=>p.bpm))+5;
+ const yEn=e=>pad.t+ph*(1-(Math.max(1,Math.min(10,e))-1)/9);
+ const bpms=pts.map(p=>p.bpmD);
+ const minB=Math.min(...bpms)-5,maxB=Math.max(...bpms)+5;
  const yBpm=b=>pad.t+ph*(1-(b-minB)/Math.max(maxB-minB,1));
 
- // Energy area + line
  ctx.beginPath();
- pts.forEach((p,idx)=>{const x=xOf(idx),y=yEn(p.en);if(idx===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});
+ pts.forEach((p,idx)=>{const x=xOf(idx),y=yEn(p.enD);if(idx===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});
  ctx.strokeStyle="#3db4f2";ctx.lineWidth=2.4;ctx.stroke();
  ctx.lineTo(xOf(pts.length-1),pad.t+ph);ctx.lineTo(xOf(0),pad.t+ph);ctx.closePath();
  ctx.fillStyle="rgba(61,180,242,.14)";ctx.fill();
 
- // BPM line
  ctx.beginPath();
- pts.forEach((p,idx)=>{const x=xOf(idx),y=yBpm(p.bpm);if(idx===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});
+ pts.forEach((p,idx)=>{const x=xOf(idx),y=yBpm(p.bpmD);if(idx===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});
  ctx.strokeStyle="#5fd38d";ctx.lineWidth=1.8;ctx.setLineDash([4,3]);ctx.stroke();ctx.setLineDash([]);
 
- // Dots
  pts.forEach((p,idx)=>{
-  const x=xOf(idx),y=yEn(p.en);
-  ctx.beginPath();ctx.arc(x,y,3.5,0,Math.PI*2);
-  ctx.fillStyle=camColor(T[p.i][7]).hex;ctx.fill();
-  ctx.strokeStyle="#0f1115";ctx.lineWidth=1;ctx.stroke();
+  const x=xOf(idx),y=yEn(p.enD);
+  ctx.beginPath();ctx.arc(x,y,p.loc?4.6:3.5,0,Math.PI*2);
+  if(p.loc){
+   ctx.fillStyle=p.est?"#0f1115":camColor(p.cam).hex;ctx.fill();
+   ctx.strokeStyle=p.est?"#8a94a6":"#ffffff";ctx.lineWidth=1.8;ctx.stroke();
+  }else{
+   ctx.fillStyle=camColor(p.cam).hex;ctx.fill();
+   ctx.strokeStyle="#0f1115";ctx.lineWidth=1;ctx.stroke();
+  }
  });
 }
 
@@ -2129,9 +2736,12 @@ function drawDjMap(){
  ctx.save();ctx.translate(12,pad.t+ph/2);ctx.rotate(-Math.PI/2);ctx.textAlign="center";ctx.fillText("Energía ↑",0,0);ctx.restore();
 
  const qWords=norm(dj.mapQ.trim()).split(/\s+/).filter(Boolean);
- const refIdx=dj.mapSel!=null?dj.mapSel:dj.seed;
+ let refInfo=mapSelInfo();
+ if(!refInfo&&dj.seed!=null)refInfo=isLocalSeed(dj.seed)?djTrackInfo(locKey(dj.seed.path)):djTrackInfo(tid(dj.seed));
+ const refIdx=refInfo?(refInfo.isLocal?{local:true,catIdx:refInfo.catIdx,key:refInfo.cam,bpm:refInfo.bpm}:refInfo.idx):null;
+ const mapSrc=dj.mapSrc||"all";
  mapPts=[];
- for(let i=0;i<T.length;i++){
+ for(let i=0;mapSrc!=="loc"&&i<T.length;i++){
   const t=T[i];
   const bpm=t[5],en=t[8];
   if(!bpm||en==null)continue;
@@ -2154,31 +2764,56 @@ function drawDjMap(){
   const x=pad.l+((clampedB-minBpm)/(maxBpm-minBpm))*pw+jx*5;
   const y=pad.t+ph*(1-(en-0.5+jy*0.72)/10);
   const hl=!qWords.length||qWords.every(w=>SEARCH[i].includes(w)||(t[7]&&norm(t[7]).includes(w)));
-  mapPts.push({i,x,y,hl,col:camColor(t[7]).hex});
+  mapPts.push({i,sel:i,x,y,hl,col:camColor(t[7]).hex});
+ }
+ if(mapSrc!=="cat"){
+  localMapEntries().forEach(le=>{
+   const f=le.f,inf=djTrackInfo(locKey(le.path));
+   if(dj.mapGenre!=="Todos"&&f.genre!==dj.mapGenre)return;
+   let visible=true;
+   if(dj.mapKey==="compat"){
+    if(refInfo&&refInfo.key!==inf.key){
+     const ms=mixScoreInfo(refInfo,inf,"all");
+     visible=!refInfo.cam?ms.bpmOk:(ms.harm&&ms.bpmOk);
+    }
+   }else if(dj.mapKey!=="all"){
+    if(dj.mapKey.endsWith("A")||dj.mapKey.endsWith("B"))visible=f.key===dj.mapKey;
+    else visible=f.key===(dj.mapKey+"A")||f.key===(dj.mapKey+"B");
+   }
+   if(!visible)return;
+   const clampedB=Math.max(minBpm,Math.min(maxBpm,f.bpm));
+   let hh=0;for(let c=0;c<le.path.length;c++)hh=(hh*31+le.path.charCodeAt(c))>>>0;
+   const jx=((hh%1000)/1000)-0.5,jy=(((hh>>>10)%1000)/1000)-0.5;
+   const x=pad.l+((clampedB-minBpm)/(maxBpm-minBpm))*pw+jx*5;
+   const y=pad.t+ph*(1-(f.energy-0.5+jy*0.72)/10);
+   const hay=norm((f.title||"")+" "+(f.artist||"")+" "+(f.album||"")+" "+(f.key||""));
+   const hl=!qWords.length||qWords.every(wd=>hay.includes(wd));
+   mapPts.push({i:null,sel:locKey(le.path),loc:true,x,y,hl,col:camColor(f.key).hex});
+  });
  }
 
  // Draw dimmed dots first, then highlighted dots
  for(const p of mapPts){
   if(qWords.length&&p.hl)continue;
   ctx.beginPath();
-  ctx.arc(p.x,p.y,qWords.length?2.4:3.6,0,Math.PI*2);
-  ctx.fillStyle=p.col;
-  ctx.globalAlpha=qWords.length?0.16:0.78;
-  ctx.fill();
+  ctx.arc(p.x,p.y,p.loc?(qWords.length?3.4:5):qWords.length?2.4:3.6,0,Math.PI*2);
+  ctx.globalAlpha=qWords.length?0.16:0.85;
+  if(p.loc){ctx.strokeStyle=p.col;ctx.lineWidth=2;ctx.stroke()}
+  else{ctx.fillStyle=p.col;ctx.fill()}
  }
  if(qWords.length){
   ctx.globalAlpha=1;
   for(const p of mapPts){
    if(!p.hl)continue;
-   ctx.beginPath();ctx.arc(p.x,p.y,5.2,0,Math.PI*2);
-   ctx.fillStyle=p.col;ctx.fill();
-   ctx.strokeStyle="#ffffff";ctx.lineWidth=1.5;ctx.stroke();
+   ctx.beginPath();ctx.arc(p.x,p.y,p.loc?6:5.2,0,Math.PI*2);
+   if(p.loc){ctx.strokeStyle=p.col;ctx.lineWidth=2.6;ctx.stroke();ctx.beginPath();ctx.arc(p.x,p.y,8.4,0,Math.PI*2);ctx.strokeStyle="#ffffff";ctx.lineWidth=1.2;ctx.stroke()}
+   else{ctx.fillStyle=p.col;ctx.fill();ctx.strokeStyle="#ffffff";ctx.lineWidth=1.5;ctx.stroke()}
   }
  }
  ctx.globalAlpha=1;
  // Highlight selected track dot
  if(dj.mapSel!=null){
-  const sp=mapPts.find(p=>p.i===dj.mapSel);
+  const sp=mapPts.find(p=>p.sel===dj.mapSel);
   if(sp){
    ctx.beginPath();ctx.arc(sp.x,sp.y,9,0,Math.PI*2);
    ctx.strokeStyle="#ffffff";ctx.lineWidth=2.5;ctx.stroke();
@@ -2250,6 +2885,7 @@ function bindDjDynamic(){
  if(dj.sub==="map"){
   const mk=$("#djMapKey");if(mk)mk.onchange=e=>{dj.mapKey=e.target.value;drawDjMap()};
   const mge=$("#djMapGenre");if(mge)mge.onchange=e=>{dj.mapGenre=e.target.value;drawDjMap()};
+  const msrc=$("#djMapSrc");if(msrc)msrc.onchange=e=>{dj.mapSrc=e.target.value;drawDjMap()};
   const mq=$("#djMapQ");
   if(mq){let mtmr;mq.oninput=e=>{clearTimeout(mtmr);mtmr=setTimeout(()=>{dj.mapQ=e.target.value;drawDjMap()},120)}}
   const cv=$("#djMap");
@@ -2264,10 +2900,10 @@ function bindDjDynamic(){
      if(d2<bd){bd=d2;best=p}
     }
     if(best){
-     dj.mapSel=best.i;
+     dj.mapSel=best.sel;
      drawDjMap();
      const card=$("#djMapCard");
-     if(card)card.innerHTML=renderMapInfoCard(best.i);
+     if(card)card.innerHTML=renderMapInfoCard(mapSelInfo());
     }
    };
   }
@@ -2275,6 +2911,54 @@ function bindDjDynamic(){
  }
 }
 
+function playChapFrom(ch,pos){
+ const keys=ch.tracks||[];
+ const q=[],map=[];
+ keys.forEach((k,idx)=>{const it=djPlayItem(k);if(it!=null){map.push(idx);q.push(it)}});
+ if(!q.length){toast("No hay temas reproducibles en este capítulo");return}
+ let qi=map.indexOf(pos);
+ if(qi<0){qi=map.findIndex(x=>x>pos);if(qi<0)qi=0;toast("Este tema no está disponible en este dispositivo",3200)}
+ playList(q,qi);
+}
+function exportSetM3u(s){
+ const lines=["#EXTM3U","#PLAYLIST:"+s.name];let nLoc=0;
+ for(const ch of s.chapters)for(const k of ch.tracks||[]){
+  const inf=djTrackInfo(k);if(!inf)continue;
+  lines.push(`#EXTINF:${Math.round(inf.dur||-1)},${inf.artist?inf.artist+" - ":""}${inf.title}`);
+  if(inf.isLocal){nLoc++;lines.push(inf.path)}else lines.push(url(inf.idx));
+ }
+ saveText(safe(s.name)+".m3u",lines.join("\n")+"\n","audio/x-mpegurl");
+ toast("Exportado "+safe(s.name)+".m3u"+(nLoc?` · incluye ${nLoc} ruta${nLoc===1?"":"s"} de archivo${nLoc===1?"":"s"} local${nLoc===1?"":"es"} (se reproducen si están en esa carpeta)`:""),nLoc?5500:2500);
+}
+async function saveLocalPathsAsPlaylist(name,paths){
+ const lp={id:"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,tracks:[...new Set(paths)]};
+ await saveLocalPlaylist(lp);
+ return lp;
+}
+function saveSetAsPlaylist(s,allKeys){
+ const cat=allKeys.filter(k=>!isLocKey(k)),loc=allKeys.filter(isLocKey).map(locPathOf);
+ if(!loc.length){
+  ask("Guardar sesión como playlist",s.name,n=>{
+   const p=newPl(n);p.tracks=cat.slice();save();toast(`Playlist «${n}» guardada (${cat.length} temas)`);
+  });
+  return;
+ }
+ if(!cat.length){
+  ask("Guardar sesión como playlist local",s.name,async n=>{
+   const lp=await saveLocalPathsAsPlaylist(n,loc);
+   toast(`Playlist local «${n}» guardada (${lp.tracks.length} temas) · compartida con el Reproductor`,4500);
+  });
+  return;
+ }
+ modal(`<h3>💾 Guardar sesión como playlist</h3><p class="note">Esta sesión mezcla <b>${cat.length}</b> tema${cat.length===1?"":"s"} del catálogo online y <b>${loc.length}</b> archivo${loc.length===1?"":"s"} local${loc.length===1?"":"es"}. Las playlists online solo guardan temas del catálogo y las locales solo archivos de tu dispositivo, así que se guardan por separado para no perder ningún tema. La sesión DJ conserva todos los temas igualmente.</p><input type="text" id="mIn" value="${esc(s.name)}" maxlength="80"><div class="row" style="flex-wrap:wrap"><button type="button" id="mNo">Cancelar</button><button type="button" id="mOn">Guardar ${cat.length} del catálogo (online)</button><button type="button" id="mLoc">Guardar ${loc.length} local${loc.length===1?"":"es"}</button><button type="button" class="pri" id="mBoth">Guardar ambas</button></div>`,(bg,close)=>{
+  const nm=()=>bg.querySelector("#mIn").value.trim()||s.name;
+  bg.querySelector("#mNo").onclick=close;
+  const on=()=>{const p=newPl(nm());p.tracks=cat.slice();save()};
+  bg.querySelector("#mOn").onclick=()=>{const n=nm();close();on();toast(`Playlist online «${n}» guardada (${cat.length} temas del catálogo). Los ${loc.length} locales siguen en la sesión DJ.`,5200)};
+  bg.querySelector("#mLoc").onclick=async()=>{const n=nm();close();await saveLocalPathsAsPlaylist(n+" (locales)",loc);toast(`Playlist local «${n} (locales)» guardada (${loc.length} temas). Los del catálogo siguen en la sesión DJ.`,5200)};
+  bg.querySelector("#mBoth").onclick=async()=>{const n=nm();close();on();await saveLocalPathsAsPlaylist(n+" (locales)",loc);toast(`Guardadas «${n}» (${cat.length} del catálogo, online) y «${n} (locales)» (${loc.length} locales).`,5500)};
+ });
+}
 function handleDjClick(e){
  const sub=e.target.closest("[data-djsub]");
  if(sub){dj.sub=sub.dataset.djsub;renderDj();return}
@@ -2301,8 +2985,20 @@ function handleDjClick(e){
    }else playList([dj.seed],0);
   }
   if(a==="addseed"){
-   const idx=isLocalSeed(dj.seed)?dj.seed.catIdx:dj.seed;
-   if(typeof idx==="number"&&idx>=0){addTrackToActiveChap(idx);renderDj()}
+   if(isLocalSeed(dj.seed)){addLocalToActiveChap(dj.seed.path);renderDj()}
+   else if(typeof dj.seed==="number"&&dj.seed>=0){addTrackToActiveChap(dj.seed);renderDj()}
+  }
+  if(a==="analyzeseed"&&isLocalSeed(dj.seed)){
+   const path=dj.seed.path;
+   const rec=resolveLocalRec(path);
+   if(!rec||!(rec.blob||rec.file)){toast("No se encontró el archivo de audio local");return}
+   dja.disabled=true;dja.textContent="Analizando…";
+   analyzeAndStoreLocal(path,{force:true}).then(r=>{
+    if(isLocalSeed(dj.seed)&&dj.seed.path===path)dj.seed=makeLocalSeed(path);
+    if(r.ok){const f=localDjFields(path);toast(`Análisis listo: ${f.bpm?Math.round(f.bpm)+" BPM":"BPM N/D"} · ${f.key||"tonalidad N/D"} · energía ${f.energy!=null?f.energy:"N/D"}`,4200)}
+    else toast("No se pudo analizar este audio (formato no compatible o archivo dañado)",4200);
+    renderDj();
+   }).catch(()=>{toast("No se pudo analizar el audio");renderDj()});
   }
   if(a==="setbpm"&&isLocalSeed(dj.seed)){
    const inp=$("#djLocalBpm");
@@ -2337,7 +3033,7 @@ function handleDjClick(e){
  // Chapters set-level actions
  const csa=e.target.closest("[data-csa]");
  if(csa){
-  const s=getCurSet(),a=csa.dataset.csa,allIds=setAllTrackIndices(s);
+  const s=getCurSet(),a=csa.dataset.csa,allIds=setAllKeys(s);
   if(a==="newset"){
    ask("Nombre de la nueva sesión DJ","Sesión "+(djSets.length+1),n=>{
     const ns=makeDefaultSet();ns.name=n;djSets.push(ns);dj.setId=ns.id;dj.chapId=ns.chapters[0].id;saveDjSets();renderDj();
@@ -2345,18 +3041,12 @@ function handleDjClick(e){
   }
   if(a==="renset")ask("Renombrar sesión DJ",s.name,n=>{s.name=n;saveDjSets();renderDj()});
   if(a==="delset"&&djSets.length>1)confirmBox(`¿Borrar la sesión «${s.name}»?`,()=>{djSets=djSets.filter(x=>x.id!==s.id);dj.setId=djSets[0].id;dj.chapId=djSets[0].chapters[0].id;saveDjSets();renderDj()});
-  if(a==="playset"&&allIds.length)playList(allIds,0);
+  if(a==="playset"&&allIds.length){const q=djQueue(allIds);if(q.length)playList(q,0);else toast("No hay temas reproducibles en esta sesión");if(q.length&&q.length<allIds.length)toast(`${allIds.length-q.length} tema(s) no disponible(s) en este dispositivo`,3500)}
+  if(a==="analyze"){openAnalyzeProgress(setPendingLocalPaths(s),"Analizar temas locales de la sesión");return}
   if(a==="importpl"){openImportPlModal(null);return}
   if(a==="magicset"){const n=magicOrderWholeSet(s);saveDjSets();renderDj();toast(n?"✨ Orden Mágico aplicado a toda la sesión":"Añade al menos 2 temas en un capítulo")}
-  if(a==="savepl"&&allIds.length){
-   ask("Guardar sesión como playlist",s.name,n=>{
-    const p=newPl(n);p.tracks=allIds.map(tid);save();toast(`Playlist «${n}» guardada (${allIds.length} temas)`);
-   });
-  }
-  if(a==="m3u"&&allIds.length){
-   saveText(safe(s.name)+".m3u","#EXTM3U\n#PLAYLIST:"+s.name+"\n"+allIds.map(i=>`#EXTINF:${Math.round(T[i][4]||-1)},${artist(i)} - ${T[i][2]}\n${url(i)}`).join("\n")+"\n","audio/x-mpegurl");
-   toast("Exportado "+safe(s.name)+".m3u");
-  }
+  if(a==="savepl"&&allIds.length)saveSetAsPlaylist(s,allIds);
+  if(a==="m3u"&&allIds.length)exportSetM3u(s);
   if(a==="newchap"){
    ask("Nombre del nuevo capítulo","Capítulo "+(s.chapters.length+1),n=>{
     const nc={id:"c"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:n,tracks:[]};
@@ -2372,6 +3062,12 @@ function handleDjClick(e){
   if(ch){const k=tid(idx);if(!ch.tracks.includes(k))ch.tracks.push(k);dj.chapId=ch.id;saveDjSets();renderDj();toast(`Añadido a «${ch.name}»`)}
   return;
  }
+ const caLoc=e.target.closest("[data-chapaddlocal]");
+ if(caLoc){
+  const s=getCurSet(),ch=s.chapters.find(c=>c.id===caLoc.dataset.cid),pth=caLoc.dataset.chapaddlocal;
+  if(ch){const ok=addLocalToChap(ch,pth);dj.chapId=ch.id;saveDjSets();renderDj();toast(ok?`Añadido a «${ch.name}»`:`Ya estaba en «${ch.name}»`)}
+  return;
+ }
  // Chapter header actions
  const cha=e.target.closest("[data-cha]");
  const chBox=e.target.closest(".dj-chap");
@@ -2380,12 +3076,9 @@ function handleDjClick(e){
   if(!ch)return;
   const a=cha.dataset.cha;
   if(a==="sel"){dj.chapId=ch.id;renderDj()}
-  if(a==="play"){const ids=chapTrackIndices(ch);if(ids.length)playList(ids,0)}
+  if(a==="play"){playChapFrom(ch,0)}
   if(a==="magic"){
-   const prevCh=cIdx>0?s.chapters[cIdx-1]:null;
-   const prevIds=prevCh?chapTrackIndices(prevCh):[];
-   const prevId=prevIds.length?prevIds[prevIds.length-1]:null;
-   if(magicOrderChapter(ch,prevId)){saveDjSets();renderDj();toast(`✨ Orden Mágico aplicado a «${ch.name}»`)}
+   if(magicOrderChapter(ch,prevChapLastKey(s,cIdx))){saveDjSets();renderDj();toast(`✨ Orden Mágico aplicado a «${ch.name}»`)}
   }
   if(a==="addtog"){dj.chapAddOpen[cid]=!dj.chapAddOpen[cid];dj.chapId=cid;renderDj()}
   if(a==="ren")ask("Renombrar capítulo",ch.name,n=>{ch.name=n;saveDjSets();renderDj()});
@@ -2397,11 +3090,20 @@ function handleDjClick(e){
  const ctr=e.target.closest(".dj-ctr");
  if(cta&&ctr){
   const s=getCurSet(),ch=s.chapters.find(c=>c.id===ctr.dataset.cid);if(!ch)return;
-  const pos=+ctr.dataset.pos,i=+ctr.dataset.i,a=cta.dataset.cta;
-  if(a==="play"){const ids=chapTrackIndices(ch);playList(ids,pos)}
+  const pos=+ctr.dataset.pos,k=ctr.dataset.key||ch.tracks[pos],a=cta.dataset.cta;
+  if(a==="play"){playChapFrom(ch,pos)}
+  if(a==="analyze"&&isLocKey(k)){
+   cta.disabled=true;cta.textContent="…";
+   analyzeAndStoreLocal(locPathOf(k),{force:true}).then(r=>{
+    if(r.ok){const f=localDjFields(locPathOf(k));toast(`Análisis listo: ${f.bpm?Math.round(f.bpm)+" BPM":"BPM N/D"} · ${f.key||"tonalidad N/D"} · energía ${f.energy!=null?f.energy:"N/D"}`,4000)}
+    else toast("No se pudo analizar este audio (formato no compatible o archivo dañado)",4200);
+    renderDj();
+   });
+   return;
+  }
   if(a==="up"&&pos>0){const [x]=ch.tracks.splice(pos,1);ch.tracks.splice(pos-1,0,x);saveDjSets();renderDj()}
   if(a==="down"&&pos<ch.tracks.length-1){const [x]=ch.tracks.splice(pos,1);ch.tracks.splice(pos+1,0,x);saveDjSets();renderDj()}
-  if(a==="mix"){openMixFor(i)}
+  if(a==="mix"){if(isLocKey(k))openMixForLocal(locPathOf(k));else{const ii=TID.get(k);if(ii!=null)openMixFor(ii)}}
   if(a==="rm"){ch.tracks.splice(pos,1);saveDjSets();renderDj()}
   return;
  }
@@ -2416,7 +3118,15 @@ function handleDjClick(e){
  }
  const ma=e.target.closest("[data-mapact]");
  if(ma){
-  const idx=+ma.dataset.i,a=ma.dataset.mapact;
+  const a=ma.dataset.mapact,mk=ma.dataset.key;
+  if(mk&&isLocKey(mk)){
+   const pth=locPathOf(mk);
+   if(a==="play"){const it=djPlayItem(mk);if(it!=null)playList([it],0);else toast("No se encontró el archivo local en este dispositivo")}
+   if(a==="mix")openMixForLocal(pth);
+   if(a==="chap"){addLocalToActiveChap(pth);renderDj()}
+   return;
+  }
+  const idx=+ma.dataset.i;
   if(a==="play")playList([idx],0);
   if(a==="mix")openMixFor(idx);
   if(a==="chap"){addTrackToActiveChap(idx);renderDj()}
