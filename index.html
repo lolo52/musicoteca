@@ -107,6 +107,18 @@ input[type=range]{flex:1;accent-color:var(--acc);height:30px;min-width:60px}
 .modal .row{display:flex;gap:8px;margin-top:12px;justify-content:flex-end;flex-wrap:wrap}
 .modal .opt{width:100%;text-align:left;margin-bottom:6px}
 .modal input{width:100%}
+.dj-imp-list{border:1px solid var(--line);border-radius:10px;max-height:34vh;overflow:auto;margin-bottom:12px}
+.dj-imp-opt{display:flex;gap:8px;align-items:flex-start;padding:9px 10px;border-bottom:1px solid var(--line);cursor:pointer;font-size:14px}
+.dj-imp-opt:last-child{border-bottom:0}
+.dj-imp-opt.on{background:rgba(61,180,242,.14)}
+.dj-imp-opt.dis{opacity:.5;cursor:not-allowed}
+.dj-imp-opt input,.dj-imp-dest input,.dj-imp-magic input{width:auto;flex:0 0 auto;margin:3px 0 0;accent-color:#3db4f2}
+.dj-imp-opt span{min-width:0;overflow-wrap:anywhere}
+.dj-imp-opt small{color:var(--mute)}
+.dj-imp-dest{display:flex;flex-direction:column;gap:6px;margin:4px 0 10px}
+.dj-imp-dest label,.dj-imp-magic{display:flex;gap:8px;align-items:flex-start;font-size:14px;cursor:pointer}
+.dj-imp-magic{margin:4px 0 6px}
+.dj-imp-lbl{font-size:13px;color:var(--mute);margin:6px 0 4px}
 #toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#263241;border:1px solid #3b4d63;padding:10px 16px;border-radius:10px;display:none;z-index:60;max-width:90vw}
 .note{color:var(--mute);font-size:13px;margin:10px 0}
 #openPlayer{white-space:nowrap}
@@ -616,7 +628,7 @@ function renderPl(){
   const miss=entries.length-okEntries.length;
   const sorted=st.plSort==="bpm-asc"||st.plSort==="bpm-desc";
   h+=`<div class="pl-head"><h2>${esc(lp.name)} <span class="loc-pill">Local</span></h2><span class="note">${entries.length} tema${entries.length===1?"":"s"}${tot?" · "+fmt(tot):""} · Compartida con Reproductor</span></div>
-  <div class="pl-head"><button type="button" class="pri" data-lpa="play" ${okEntries.length?"":"disabled"}>▶ Reproducir</button><label class="btnlab pri">＋ Añadir archivos<input type="file" id="plAddLocalFiles" multiple accept="audio/*,.mp3,.m4a,.aac,.wav,.flac,.ogg,.opus" class="hide"></label><button type="button" data-lpa="ren">✎ Renombrar</button><button type="button" data-lpa="del">🗑 Borrar</button></div>`;
+  <div class="pl-head"><button type="button" class="pri" data-lpa="play" ${okEntries.length?"":"disabled"}>▶ Reproducir</button><label class="btnlab pri">＋ Añadir archivos<input type="file" id="plAddLocalFiles" multiple accept="audio/*,.mp3,.m4a,.aac,.wav,.flac,.ogg,.opus" class="hide"></label>${localPlCatalogMatch(lp).ids.length?`<button type="button" data-lpa="tochap" title="Importar esta playlist a Estudio DJ → Capítulos">🎧 A Capítulos</button>`:""}<button type="button" data-lpa="ren">✎ Renombrar</button><button type="button" data-lpa="del">🗑 Borrar</button></div>`;
   if(entries.length){
    h+=`<div class="albsort" style="border:1px solid var(--line);border-radius:10px;margin-bottom:8px"><span>Orden:</span><button type="button" data-plsort="normal" class="${st.plSort==="normal"?"on":""}">Normal</button><button type="button" data-plsort="bpm-asc" class="${st.plSort==="bpm-asc"?"on":""}">BPM ↑</button><button type="button" data-plsort="bpm-desc" class="${st.plSort==="bpm-desc"?"on":""}">BPM ↓</button></div>`;
   }
@@ -631,7 +643,7 @@ function renderPl(){
  }else{
   const ids=plTracks(p);const tot=ids.reduce((s,i)=>s+(T[i][4]||0),0);
   h+=`<div class="pl-head"><h2>${esc(p.name)}</h2><span class="note">${ids.length} temas · ${fmt(tot)}</span></div>
-  <div class="pl-head"><button type="button" class="pri" data-pa="play" ${ids.length?"":"disabled"}>▶ Reproducir</button><button type="button" data-pa="off" ${ids.length?"":"disabled"} class="${ids.length&&ids.every(isSaved)?"saved":""}">${ids.length&&ids.every(isSaved)?"✓ En el Reproductor":"📥 Guardar sin internet"}</button><button type="button" data-pa="ren">✎ Renombrar</button><button type="button" data-pa="del">🗑 Borrar</button><button type="button" data-pa="m3u" ${ids.length?"":"disabled"}>Exportar .m3u</button><button type="button" data-pa="links" ${ids.length?"":"disabled"}>Lista de enlaces</button><button type="button" data-pa="dl" ${ids.length?"":"disabled"}>⬇ ${IOS?"Enlaces para descargar":"Descargar playlist"}</button></div>`;
+  <div class="pl-head"><button type="button" class="pri" data-pa="play" ${ids.length?"":"disabled"}>▶ Reproducir</button><button type="button" data-pa="off" ${ids.length?"":"disabled"} class="${ids.length&&ids.every(isSaved)?"saved":""}">${ids.length&&ids.every(isSaved)?"✓ En el Reproductor":"📥 Guardar sin internet"}</button>${ids.length?`<button type="button" data-pa="tochap" title="Importar esta playlist a Estudio DJ → Capítulos">🎧 A Capítulos</button>`:""}<button type="button" data-pa="ren">✎ Renombrar</button><button type="button" data-pa="del">🗑 Borrar</button><button type="button" data-pa="m3u" ${ids.length?"":"disabled"}>Exportar .m3u</button><button type="button" data-pa="links" ${ids.length?"":"disabled"}>Lista de enlaces</button><button type="button" data-pa="dl" ${ids.length?"":"disabled"}>⬇ ${IOS?"Enlaces para descargar":"Descargar playlist"}</button></div>`;
   const nolic=[...new Set(ids.map(i=>T[i][0]).filter(a=>!A[a].lic))];
   if(nolic.length)h+=`<p class="note">⚠ ${nolic.length} álbum${nolic.length>1?"es":""} de esta playlist no indican licencia: solo uso personal.</p>`;
   h+=ids.length?`<div id="plRows">`+ids.map((i,k)=>`<div class="ptr ${cur===i?"playing":""}" draggable="true" data-k="${k}" data-i="${i}"><div class="grip" title="Arrastra para mover">⠿</div><div class="n" style="color:var(--mute);text-align:right">${k+1}</div><div class="tt"><b>${esc(T[i][2])}</b><span>${esc(artist(i))} · ${esc(A[T[i][0]].t)}${isSaved(i)?" · ✓":""}</span></div><div class="meta">${T[i][5]?`<span class="bpm">${+T[i][5]} BPM</span>`:""}${keyBadge(T[i][7])}${energyBadge(T[i][8])}${fmt(T[i][4])}</div><div class="btns"><button type="button" class="ic sm" data-ta="play" title="Escuchar">▶</button><button type="button" class="ic sm" data-ta="mix" title="Buscar mezclas en Estudio DJ">🔗</button><button type="button" class="ic sm ${isSaved(i)?"saved":""}" data-ta="off" title="${isSaved(i)?"Ya está en el Reproductor":"Guardar sin internet"}">${isSaved(i)?"✓":"📥"}</button><button type="button" class="ic sm" data-ta="up" title="Subir" ${k?"":"disabled"}>▲</button><button type="button" class="ic sm" data-ta="down" title="Bajar" ${k<ids.length-1?"":"disabled"}>▼</button><button type="button" class="ic sm" data-ta="dl" title="${DL_LABEL}">⬇</button><button type="button" class="ic sm" data-ta="rm" title="Quitar">✕</button></div></div>`).join("")+`</div>`:`<p class="empty">Esta playlist está vacía. Ve a la Biblioteca y pulsa ＋ en los temas que quieras.</p>`;
@@ -668,6 +680,7 @@ $("#view").addEventListener("click",e=>{
   if(lpa){
    const a=lpa.dataset.lpa;
    if(a==="play"){const q=localPlPlayableOrdered(lp);if(q.length)playList(q,0)}
+   if(a==="tochap"){openImportPlModal("local:"+lp.id);return}
    if(a==="ren")ask("Nuevo nombre",lp.name,async n=>{lp.name=n;await saveLocalPlaylist(lp);renderPl()});
    if(a==="del")confirmBox(`¿Borrar la playlist local “${lp.name}”? Tus archivos de música no se tocan.`,async()=>{await deleteLocalPlaylist(lp.id);st.pl=null;save();renderPl()});
    return;
@@ -692,6 +705,7 @@ $("#view").addEventListener("click",e=>{
  if(pa){const ids=plTracks(p);const a=pa.dataset.pa;
   if(a==="play")playList(ids,0);
   if(a==="off")saveOffline(ids, "playlist «"+p.name+"»", p);
+  if(a==="tochap"){if(ids.length)openImportPlModal("online:"+p.id);return}
   if(a==="ren")ask("Nuevo nombre",p.name,n=>{p.name=n;save();renderPl()});
   if(a==="del")confirmBox(`¿Borrar la playlist “${p.name}”?`,()=>{pls=pls.filter(x=>x!==p);st.pl=null;save();renderPl()});
   if(a==="m3u")saveText(safe(p.name)+".m3u","#EXTM3U\n#PLAYLIST:"+p.name+"\n"+ids.map(i=>`#EXTINF:${Math.round(T[i][4]||-1)},${artist(i)} - ${T[i][2]}\n${url(i)}`).join("\n")+"\n","audio/x-mpegurl");
@@ -1674,6 +1688,99 @@ function searchSeedQuick(q,limit){
  return out;
 }
 
+
+// ===== Importar playlist a Capítulos (Estudio DJ) =====
+function localPlCatalogMatch(lp){
+ const seen=new Set(),ids=[];let skipped=0;
+ for(const pth of (lp&&lp.tracks)||[]){
+  const rec=resolveLocalRec(pth);
+  const title=(rec&&rec.title)||(String(pth||"").split("/").pop()||"").replace(/\.[^.]+$/,"");
+  const ci=matchCatalogByLocal({path:pth,title,artist:(rec&&rec.artist)||""});
+  if(ci==null){skipped++;continue}
+  if(!seen.has(ci)){seen.add(ci);ids.push(ci)}
+ }
+ return{ids,skipped,total:((lp&&lp.tracks)||[]).length};
+}
+function importPlSources(){
+ const out=[];
+ for(const p of pls){const ids=[...new Set(plTracks(p))];out.push({key:"online:"+p.id,kind:"online",name:p.name,ids,total:p.tracks.length,skipped:0})}
+ for(const lp of localPls){const m=localPlCatalogMatch(lp);out.push({key:"local:"+lp.id,kind:"local",name:lp.name,ids:m.ids,total:m.total,skipped:m.skipped})}
+ return out;
+}
+function openImportPlModal(preKey){
+ const s=getCurSet(),act=getCurChap();
+ const srcs=importPlSources();
+ const usable=x=>x.total>0&&x.ids.length>0;
+ let selKey=null;
+ if(preKey&&srcs.some(x=>x.key===preKey&&usable(x)))selKey=preKey;
+ else{const f=srcs.find(x=>x.kind==="online"&&usable(x))||srcs.find(usable);if(f)selKey=f.key}
+ const listHtml=srcs.length?srcs.map(x=>{
+  const ok=usable(x);
+  const cnt=x.kind==="online"?`(${x.ids.length} tema${x.ids.length===1?"":"s"})`:`(${x.ids.length} de ${x.total} en catálogo)`;
+  const note=!x.total?" · vacía":(!x.ids.length?" · sin temas del catálogo":"");
+  return `<label class="dj-imp-opt ${x.key===selKey?"on":""} ${ok?"":"dis"}"><input type="radio" name="djImpPl" value="${esc(x.key)}" ${x.key===selKey?"checked":""} ${ok?"":"disabled"}><span>${esc(x.name)}${x.kind==="local"?' <span class="loc-pill">Local</span>':""} <small>${cnt}${note}</small></span></label>`;
+ }).join(""):`<p class="note" style="padding:8px 10px;margin:0">No tienes playlists todavía. Créalas en la pestaña Playlists.</p>`;
+ const html=`<h3>📥 Importar playlist a Capítulos</h3>
+  <p class="note" style="margin:0 0 6px">Sesión: <b>${esc(s.name)}</b></p>
+  <div class="dj-imp-lbl">Elige la playlist</div>
+  <div class="dj-imp-list" id="djImpList">${listHtml}</div>
+  <div class="dj-imp-lbl">Destino</div>
+  <div class="dj-imp-dest">
+   <label><input type="radio" name="djImpDest" value="new" checked><span>Nuevo capítulo <small style="color:var(--mute)">(con el nombre de la playlist)</small></span></label>
+   <label><input type="radio" name="djImpDest" value="active"><span>Capítulo activo <small style="color:var(--mute)">«${esc(act.name)}»</small></span></label>
+  </div>
+  <label class="dj-imp-magic"><input type="checkbox" id="djImpMagic" checked><span>Aplicar ✨ Orden Mágico al importar</span></label>
+  <div class="row"><button type="button" id="djImpCancel">Cancelar</button><button type="button" class="pri" id="djImpOk" ${selKey?"":"disabled"}>Importar</button></div>`;
+ modal(html,(bg,close)=>{
+  const okBtn=bg.querySelector("#djImpOk");
+  bg.querySelector("#djImpCancel").onclick=close;
+  bg.querySelectorAll('input[name="djImpPl"]').forEach(r=>r.onchange=()=>{
+   bg.querySelectorAll(".dj-imp-opt").forEach(l=>l.classList.toggle("on",!!l.querySelector("input").checked));
+   okBtn.disabled=!bg.querySelector('input[name="djImpPl"]:checked');
+  });
+  okBtn.onclick=()=>{
+   const r=bg.querySelector('input[name="djImpPl"]:checked');if(!r)return;
+   const src=srcs.find(x=>x.key===r.value);if(!src||!usable(src))return;
+   const dest=(bg.querySelector('input[name="djImpDest"]:checked')||{}).value||"new";
+   const magic=bg.querySelector("#djImpMagic").checked;
+   close();
+   importPlaylistToChapters(src,dest,magic);
+  };
+ });
+}
+function importPlaylistToChapters(src,dest,magic){
+ const s=getCurSet();
+ let ch,cIdx;
+ if(dest==="active"){
+  ch=getCurChap();cIdx=s.chapters.indexOf(ch);
+ }else{
+  ch={id:"c"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:src.name||"Playlist",tracks:[]};
+  s.chapters.push(ch);cIdx=s.chapters.length-1;
+ }
+ let added=0,dup=0;
+ for(const i of src.ids){
+  const k=tid(i);
+  if(ch.tracks.includes(k)){dup++;continue}
+  ch.tracks.push(k);added++;
+ }
+ let ordered=false;
+ if(magic&&chapTrackIndices(ch).length>=2){
+  const prevCh=cIdx>0?s.chapters[cIdx-1]:null;
+  const prevIds=prevCh?chapTrackIndices(prevCh):[];
+  const prevId=prevIds.length?prevIds[prevIds.length-1]:null;
+  ordered=magicOrderChapter(ch,prevId);
+ }
+ dj.chapId=ch.id;dj.sub="chap";
+ saveDjSets();
+ if(st.tab!=="dj")setTab("dj");else renderDj();
+ let msg;
+ if(added)msg=`Importado${added===1?"":"s"} ${added} tema${added===1?"":"s"} a «${ch.name}»${ordered?" y ordenado con ✨ Orden Mágico":""}`;
+ else msg=`No se añadió ningún tema nuevo a «${ch.name}»${dup?` (${dup} ya estaba${dup===1?"":"n"})`:""}${ordered?" · ✨ Orden Mágico aplicado":""}`;
+ if(added&&dup)msg+=` (${dup} ya estaba${dup===1?"":"n"})`;
+ if(src.kind==="local"&&src.skipped)msg+=` (${src.skipped} local${src.skipped===1?"":"es"} fuera del catálogo omitido${src.skipped===1?"":"s"})`;
+ toast(msg,4200);
+}
+
 function renderDj(){
  if(dj.seed==null||(!isLocalSeed(dj.seed)&&(typeof dj.seed!=="number"||dj.seed<0||dj.seed>=T.length)))dj.seed=pickDefaultSeed();
  const s=getCurSet(),activeCh=getCurChap();
@@ -1809,6 +1916,7 @@ function renderDjChap(){
  <div class="dj-setbar">
   <button type="button" class="pri sm" data-csa="playset" ${allIds.length?"":"disabled"}>▶ Reproducir sesión</button>
   <button type="button" class="sm" data-csa="magicset" ${allIds.length>=2?"":"disabled"}>✨ Orden Mágico (sesión)</button>
+  <button type="button" class="sm" data-csa="importpl">📥 Importar playlist</button>
   <button type="button" class="sm" data-csa="savepl" ${allIds.length?"":"disabled"}>💾 Guardar como Playlist</button>
   <button type="button" class="sm" data-csa="m3u" ${allIds.length?"":"disabled"}>⬇ Exportar .m3u</button>
  </div>
@@ -2238,6 +2346,7 @@ function handleDjClick(e){
   if(a==="renset")ask("Renombrar sesión DJ",s.name,n=>{s.name=n;saveDjSets();renderDj()});
   if(a==="delset"&&djSets.length>1)confirmBox(`¿Borrar la sesión «${s.name}»?`,()=>{djSets=djSets.filter(x=>x.id!==s.id);dj.setId=djSets[0].id;dj.chapId=djSets[0].chapters[0].id;saveDjSets();renderDj()});
   if(a==="playset"&&allIds.length)playList(allIds,0);
+  if(a==="importpl"){openImportPlModal(null);return}
   if(a==="magicset"){const n=magicOrderWholeSet(s);saveDjSets();renderDj();toast(n?"✨ Orden Mágico aplicado a toda la sesión":"Añade al menos 2 temas en un capítulo")}
   if(a==="savepl"&&allIds.length){
    ask("Guardar sesión como playlist",s.name,n=>{
